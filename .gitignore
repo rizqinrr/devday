@@ -1,0 +1,10 @@
+/target
+*.db
+*.db-wal
+*.db-shm
+devday-public.json
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db
