@@ -179,17 +179,17 @@ mod tests {
         let ev = sample_event(
             "anthropic/claude-sonnet-4-20250514",
             TokenCounts {
-                input: 1_000_000,
-                output: 100_000,
-                cache_read: 1_000_000,
-                cache_write: 100_000,
+                input: 100_000,
+                output: 10_000,
+                cache_read: 50_000,
+                cache_write: 10_000,
                 reasoning: 0,
             },
             None,
         );
         let usd = engine.estimate_usd(&ev).unwrap();
-        // 3.0 + 1.5 + 0.3 + 0.375 = 5.175
-        assert!((usd - 5.175).abs() < 1e-6);
+        // 0.30 + 0.15 + 0.015 + 0.0375 = 0.5025 (total input context 160k <= 200k)
+        assert!((usd - 0.5025).abs() < 1e-6);
     }
 
     #[test]
