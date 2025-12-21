@@ -1,0 +1,146 @@
+use crate::adapters::jsonl::for_each_json_line;
+use crate::adapters::{walk_files_matching, AdapterParseResult, HarnessAdapter, ParseWarning};
+use crate::config::AppConfig;
+use crate::model::{HarnessKind, NativeCost, TokenCounts, UsageEvent};
+use directories::BaseDirs;
+use std::path::{Path, PathBuf};
+
+pub struct KiroAdapter;
+
+impl HarnessAdapter for KiroAdapter {
+    fn kind(&self) -> HarnessKind {
+        HarnessKind::Kiro
+    }
+
+    fn discover_paths(&self, config: &AppConfig) -> Vec<PathBuf> {
+        let root = config
+            .custom_log_paths
+            .get("kiro")
+            .cloned()
+            .or_else(|| BaseDirs::new().map(|b| b.home_dir().join(".kiro").join("sessions")));
+
+        let Some(sessions_dir) = root else {
+            return Vec::new();
+        };
+
+        let mut paths = Vec::new();
+        walk_files_matching(
+            &sessions_dir,
+            &|p| p.file_name().and_then(|n| n.to_str()) == Some("messages.jsonl"),
+            &mut paths,
+        );
+        paths
+    }
+
+    fn parse_path(&self, path: &Path) -> AdapterParseResult {
+        let mut out = AdapterParseResult::default();
+        let session_id = path
+            .parent()
+            .and_then(|p| p.file_name())
+            .map(|s| s.to_string_lossy().into_owned());
+
+        for_each_json_line(
+            path,
+            |line_no, val| {
+                let payload = val.get("payload");
+                let is_usage_summary = payload
+                    .and_then(|p| p.get("type"))
+                    .and_then(|v| v.as_str())
+                    == Some("usage_summary");
+                if !is_usage_summary {
+                    return;
+                }
+
+                let Some(ts) = val
+                    .get("timestamp")
+                    .and_then(|v| v.as_str())
+                    .and_then(|s| s.parse::<jiff::Timestamp>().ok())
+                else {
+                    return;
+                };
+
+                let meta = val.get("session_metadata");
+                let native_cost = meta.and_then(|m| m.get("creditSplit")).map(|cs| {
+                    NativeCost::Credits {
+                        main: cs.get("main").and_then(|v| v.as_f64()).unwrap_or(0.0),
+                        delegated: cs.get("delegated").and_then(|v| v.as_f64()).unwrap_or(0.0),
+                        auxiliary: cs.get("auxiliary").and_then(|v| v.as_f64()).unwrap_or(0.0),
+                    }
+                });
+
+                let usage = payload.and_then(|p| p.get("usage"));
+                let tokens = TokenCounts {
+                    input: usage
+                        .and_then(|u| u.get("input_tokens"))
+                        .and_then(|v| v.as_u64())
+                        .unwrap_or(0),
+                    output: usage
+                        .and_then(|u| u.get("output_tokens"))
+                        .and_then(|v| v.as_u64())
+                        .unwrap_or(0),
+                    cache_read: usage
+                        .and_then(|u| u.get("cache_read_tokens"))
+                        .and_then(|v| v.as_u64())
+                        .unwrap_or(0),
+                    cache_write: usage
+                        .and_then(|u| u.get("cache_write_tokens"))
+                        .and_then(|v| v.as_u64())
+                        .unwrap_or(0),
+                    reasoning: usage
+                        .and_then(|u| u.get("reasoning_tokens"))
+                        .and_then(|v| v.as_u64())
+                        .unwrap_or(0),
+                };
+
+                let model = meta
+                    .and_then(|m| m.get("model"))
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("kiro-default")
+                    .to_string();
+
+                let req_id = session_id
+                    .as_deref()
+                    .map(|s| format!("kiro:{s}:{line_no}"));
+
+                out.events.push(UsageEvent {
+                    harness: HarnessKind::Kiro,
+                    timestamp: ts,
+                    model,
+                    tokens,
+                    native_cost,
+                    session_id: session_id.clone(),
+                    request_id: req_id,
+                    source_file: Some(path.display().to_string()),
+                });
+            },
+            |line, message| {
+                out.warnings.push(ParseWarning {
+                    harness: HarnessKind::Kiro,
+                    path: path.to_path_buf(),
+                    line,
+                    message,
+                });
+            },
+        );
+
+        out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_kiro_credit_split_fixture() {
+        let path = Path::new("tests/fixtures/kiro_sample.jsonl");
+        let res = KiroAdapter.parse_path(path);
+        assert_eq!(res.events.len(), 2);
+        let first_credits = res.events[0]
+            .native_cost
+            .and_then(|c| c.total_credits())
+            .unwrap();
+        assert!((first_credits - 1.85).abs() < 1e-6);
+        assert_eq!(res.events[1].model, "claude-sonnet-4");
+    }
+}
