@@ -177,12 +177,35 @@ pub fn resolve_timezone(override_tz: Option<&str>) -> jiff::tz::TimeZone {
             .strip_prefix("UTC")
             .or_else(|| raw.strip_prefix("utc"))
             .unwrap_or(raw);
-        if let Ok(offset) = cleaned.parse::<jiff::tz::Offset>() {
+        if let Some(offset) = parse_fixed_offset(cleaned) {
             return jiff::tz::TimeZone::fixed(offset);
         }
         eprintln!("devday: warning: invalid timezone '{raw}', falling back to system timezone");
     }
     jiff::tz::TimeZone::system()
+}
+
+fn parse_fixed_offset(raw: &str) -> Option<jiff::tz::Offset> {
+    let raw = raw.trim();
+    if raw.eq_ignore_ascii_case("z") {
+        return jiff::tz::Offset::from_seconds(0).ok();
+    }
+    let (sign, rest) = if let Some(r) = raw.strip_prefix('+') {
+        (1i32, r)
+    } else if let Some(r) = raw.strip_prefix('-') {
+        (-1i32, r)
+    } else {
+        return None;
+    };
+    let (hours, mins) = match rest.split_once(':') {
+        Some((h, m)) => (h.parse::<i32>().ok()?, m.parse::<i32>().ok()?),
+        None => (rest.parse::<i32>().ok()?, 0),
+    };
+    if hours > 23 || mins > 59 {
+        return None;
+    }
+    let total = sign * (hours * 3600 + mins * 60);
+    jiff::tz::Offset::from_seconds(total).ok()
 }
 
 #[cfg(test)]
