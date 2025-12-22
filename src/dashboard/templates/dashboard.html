@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>devday</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #fafafa;
+      --surface: #ffffff;
+      --ink: #111111;
+      --muted: #595959;
+      --border: #e0e0e0;
+      --accent: #1d4ed8;
+      --bar-bg: #ececec;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f0f10;
+        --surface: #161618;
+        --ink: #f2f2f2;
+        --muted: #9a9aa2;
+        --border: #2a2a2e;
+        --accent: #60a5fa;
+        --bar-bg: #232327;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+    }
+    .wrap {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 28px 20px 56px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .meta {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .tabs {
+      display: flex;
+      gap: 6px;
+    }
+    .tab {
+      font: 500 13px/1 var(--sans);
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .tab.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin: 20px 0;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 14px 16px;
+    }
+    .kpi-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .kpi-val {
+      margin-top: 6px;
+      font-family: var(--mono);
+      font-size: 22px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-sub {
+      margin-top: 4px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    section {
+      margin-top: 24px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 16px;
+    }
+    h2 {
+      margin: 0 0 12px;
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    th.num, td.num {
+      text-align: right;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+    tr:last-child td { border-bottom: 0; }
+    .grid2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+    }
+    .bar-track {
+      width: 100%;
+      height: 8px;
+      background: var(--bar-bg);
+    }
+    .bar-fill {
+      height: 8px;
+      background: var(--accent);
+    }
+    .heatmap {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(12px, 1fr));
+      gap: 3px;
+    }
+    .cell {
+      width: 100%;
+      aspect-ratio: 1;
+      background: var(--bar-bg);
+    }
+    .empty {
+      color: var(--muted);
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>devday</h1>
+        <div class="meta" id="meta"></div>
+      </div>
+      <div class="tabs" id="tabs">
+        <button class="tab active" data-range="today">Today</button>
+        <button class="tab" data-range="month">Month</button>
+        <button class="tab" data-range="year">Year</button>
+        <button class="tab" data-range="all">All</button>
+      </div>
+    </header>
+
+    <div class="kpis" id="kpis"></div>
+
+    <section>
+      <h2>Daily Activity</h2>
+      <div id="daily-chart"></div>
+    </section>
+
+    <div class="grid2">
+      <section>
+        <h2>By Harness</h2>
+        <div id="harness-table"></div>
+      </section>
+      <section>
+        <h2>By Model</h2>
+        <div id="model-table"></div>
+      </section>
+    </div>
+
+    <section>
+      <h2>Focused Apps</h2>
+      <div id="app-table"></div>
+    </section>
+  </div>
+
+  <script id="devday-data" type="application/json">__DEVDAY_DATA__</script>
+  <script>
+    const DATA = JSON.parse(document.getElementById('devday-data').textContent);
+
+    function fmtTok(n) {
+      if (n >= 1e9) return (n / 1e9).toFixed(2) + 'B';
+      if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+      if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+      return String(n);
+    }
+
+    function tokTotal(t) {
+      return (t.input || 0) + (t.output || 0) + (t.cache_read || 0) + (t.cache_write || 0) + (t.reasoning || 0);
+    }
+
+    function fmtCost(c) {
+      const parts = [];
+      if (c.has_native_usd) parts.push('$' + c.native_usd.toFixed(2) + ' native');
+      if (c.has_native_credits) parts.push(c.native_credits.toFixed(2) + ' cr native');
+      if (c.has_estimated_usd) parts.push('$' + c.estimated_usd.toFixed(2) + ' est');
+      return parts.length ? parts.join(' | ') : '-';
+    }
+
+    function fmtDur(secs) {
+      const mins = Math.floor(secs / 60);
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return h > 0 ? h + 'h ' + String(m).padStart(2, '0') + 'm' : m + 'm';
+    }
+
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
+
+    function render(key) {
+      const r = DATA[key];
+      document.getElementById('meta').textContent = r.label + ' · ' + r.timezone + ' · ' + r.events + ' events';
+
+      const t = r.tokens;
+      document.getElementById('kpis').innerHTML = [
+        ['Total Tokens', fmtTok(tokTotal(t)), 'in ' + fmtTok(t.input) + ' / out ' + fmtTok(t.output)],
+        ['Cache Tokens', fmtTok((t.cache_read || 0) + (t.cache_write || 0)), 'read ' + fmtTok(t.cache_read) + ' / write ' + fmtTok(t.cache_write)],
+        ['Reasoning', fmtTok(t.reasoning || 0), 'thinking tokens'],
+        ['Cost / Credits', fmtCost(r.costs), 'mode: ' + r.cost_mode],
+      ].map(([label, val, sub]) =>
+        '<div class="kpi"><div class="kpi-label">' + esc(label) + '</div><div class="kpi-val">' + esc(val) + '</div><div class="kpi-sub">' + esc(sub) + '</div></div>'
+      ).join('');
+
+      const dailyEl = document.getElementById('daily-chart');
+      if (!r.daily.length) {
+        dailyEl.innerHTML = '<div class="empty">No usage entries in this range.</div>';
+      } else {
+        const maxT = Math.max(...r.daily.map(d => tokTotal(d.tokens)), 1);
+        dailyEl.innerHTML = '<div class="heatmap">' + r.daily.map(d => {
+          const ratio = tokTotal(d.tokens) / maxT;
+          const op = ratio > 0 ? (0.2 + ratio * 0.8).toFixed(2) : '0.06';
+          return '<div class="cell" title="' + esc(d.date + ': ' + fmtTok(tokTotal(d.tokens)) + ' tokens') + '" style="background: var(--accent); opacity: ' + op + '"></div>';
+        }).join('') + '</div>';
+      }
+
+      const hEl = document.getElementById('harness-table');
+      if (!r.by_harness.length) {
+        hEl.innerHTML = '<div class="empty">No harness data.</div>';
+      } else {
+        const maxH = Math.max(...r.by_harness.map(x => tokTotal(x.tokens)), 1);
+        hEl.innerHTML = '<table><thead><tr><th>Harness</th><th class="num">Tokens</th><th class="num">Cost</th></tr></thead><tbody>' +
+          r.by_harness.map(h => {
+            const pct = Math.round((tokTotal(h.tokens) / maxH) * 100);
+            return '<tr><td><div>' + esc(h.harness) + '</div><div class="bar-track"><div class="bar-fill" style="width:' + pct + '%"></div></div></td>' +
+              '<td class="num">' + esc(fmtTok(tokTotal(h.tokens))) + '</td>' +
+              '<td class="num">' + esc(fmtCost(h.costs)) + '</td></tr>';
+          }).join('') + '</tbody></table>';
+      }
+
+      const mEl = document.getElementById('model-table');
+      if (!r.by_model.length) {
+        mEl.innerHTML = '<div class="empty">No model data.</div>';
+      } else {
+        mEl.innerHTML = '<table><thead><tr><th>Model</th><th class="num">Tokens</th><th class="num">Events</th></tr></thead><tbody>' +
+          r.by_model.slice(0, 12).map(m =>
+            '<tr><td>' + esc(m.model) + '</td><td class="num">' + esc(fmtTok(tokTotal(m.tokens))) + '</td><td class="num">' + m.events + '</td></tr>'
+          ).join('') + '</tbody></table>';
+      }
+
+      const aEl = document.getElementById('app-table');
+      if (!r.by_app.length) {
+        aEl.innerHTML = '<div class="empty">No app activity recorded yet. Run <code>devday watch</code> to track focused applications.</div>';
+      } else {
+        aEl.innerHTML = '<table><thead><tr><th>Application</th><th class="num">Duration</th></tr></thead><tbody>' +
+          r.by_app.slice(0, 15).map(a =>
+            '<tr><td>' + esc(a.app_name) + '</td><td class="num">' + esc(fmtDur(a.duration_secs)) + '</td></tr>'
+          ).join('') + '</tbody></table>';
+      }
+    }
+
+    document.querySelectorAll('.tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        render(btn.dataset.range);
+      });
+    });
+
+    render('today');
+  </script>
+</body>
+</html>
