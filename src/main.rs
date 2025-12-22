@@ -2,8 +2,11 @@ mod adapters;
 mod aggregate;
 mod cli;
 mod config;
+mod dashboard;
+mod mcp;
 mod model;
 mod pricing;
+mod reflect;
 mod render;
 
 use adapters::AdapterRegistry;
@@ -11,9 +14,14 @@ use aggregate::{build_report, build_wrapped, TimeRange};
 use clap::Parser;
 use cli::{Cli, Commands, CostModeArg};
 use config::{resolve_timezone, AppConfig, DevdayPaths, UserPricingConfig};
+use dashboard::{
+    generate_dashboard_html, generate_wrapped_html, open_in_browser, write_html_file,
+    DashboardPayload,
+};
 use jiff::civil::Date;
 use model::{CostMode, HarnessKind};
 use pricing::PricingEngine;
+use std::path::PathBuf;
 use std::str::FromStr;
 
 fn main() {
@@ -106,11 +114,25 @@ fn main() {
             );
             print!("{}", render::cli::render_report(&report, cli.by_model, cli.by_app, cli.json));
         }
-        Some(Commands::Wrapped { year, html: _ }) => {
+        Some(Commands::Wrapped { year, html }) => {
             let y = year.unwrap_or_else(|| today.year());
             let parsed = registry.load_all_events(&cfg, harness_filter.as_ref(), None);
             let wrapped = build_wrapped(y, parsed.events, Vec::new(), &tz, &pricing, cost_mode);
-            print!("{}", render::cli::render_wrapped(&wrapped, cli.json));
+            if let Some(target) = html {
+                let out_path = if target.is_empty() {
+                    paths.cache_dir.join(format!("wrapped-{y}.html"))
+                } else {
+                    PathBuf::from(target)
+                };
+                let doc = generate_wrapped_html(&wrapped);
+                if let Err(err) = write_html_file(&out_path, &doc) {
+                    eprintln!("devday: failed to write {}: {err}", out_path.display());
+                    std::process::exit(1);
+                }
+                println!("Wrote {}", out_path.display());
+            } else {
+                print!("{}", render::cli::render_wrapped(&wrapped, cli.json));
+            }
         }
         Some(Commands::All) => {
             let parsed = registry.load_all_events(&cfg, harness_filter.as_ref(), None);
@@ -125,6 +147,78 @@ fn main() {
                 parsed.warnings.len(),
             );
             print!("{}", render::cli::render_report(&report, cli.by_model, cli.by_app, cli.json));
+        }
+        Some(Commands::Dashboard { output, no_open }) => {
+            let parsed = registry.load_all_events(&cfg, harness_filter.as_ref(), None);
+            let warnings = parsed.warnings.len();
+            let payload = DashboardPayload {
+                today: build_report(
+                    &format!("today {today}"),
+                    parsed.events.clone(),
+                    Vec::new(),
+                    TimeRange::single_day(today),
+                    &tz,
+                    &pricing,
+                    cost_mode,
+                    warnings,
+                ),
+                month: build_report(
+                    &format!("month {}-{:02}", today.year(), today.month()),
+                    parsed.events.clone(),
+                    Vec::new(),
+                    TimeRange::month(today.year(), today.month()),
+                    &tz,
+                    &pricing,
+                    cost_mode,
+                    warnings,
+                ),
+                year: build_report(
+                    &format!("year {}", today.year()),
+                    parsed.events.clone(),
+                    Vec::new(),
+                    TimeRange::year(today.year()),
+                    &tz,
+                    &pricing,
+                    cost_mode,
+                    warnings,
+                ),
+                all: build_report(
+                    "all time",
+                    parsed.events,
+                    Vec::new(),
+                    TimeRange::all(),
+                    &tz,
+                    &pricing,
+                    cost_mode,
+                    warnings,
+                ),
+            };
+            let out_path = output.unwrap_or_else(|| paths.cache_dir.join("dashboard.html"));
+            let doc = generate_dashboard_html(&payload);
+            if let Err(err) = write_html_file(&out_path, &doc) {
+                eprintln!("devday: failed to write {}: {err}", out_path.display());
+                std::process::exit(1);
+            }
+            println!("Wrote {}", out_path.display());
+            if !no_open {
+                open_in_browser(&out_path);
+            }
+        }
+        Some(Commands::Mcp) => {
+            mcp::run_mcp_server(paths, cfg, cost_mode);
+        }
+        Some(Commands::Reflect { date }) => {
+            let target = match date.as_deref() {
+                Some(raw) => raw.parse::<Date>().unwrap_or_else(|e| {
+                    eprintln!("devday: invalid date '{raw}': {e}");
+                    std::process::exit(2);
+                }),
+                None => today,
+            };
+            if let Err(err) = reflect::run_interactive_reflect(&paths, &cfg, target) {
+                eprintln!("devday: reflect error: {err}");
+                std::process::exit(1);
+            }
         }
         Some(other) => {
             eprintln!("devday: command {other:?} is scheduled for the next phase");
