@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>devday — public snapshot viewer</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #fafafa;
+      --surface: #ffffff;
+      --ink: #111111;
+      --muted: #595959;
+      --border: #d4d4d8;
+      --accent: #1d4ed8;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f0f10;
+        --surface: #161618;
+        --ink: #f2f2f2;
+        --muted: #a1a1aa;
+        --border: #27272a;
+        --accent: #60a5fa;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--ink);
+      padding: 32px 20px 64px;
+    }
+    .wrap { max-width: 960px; margin: 0 auto; }
+    h1 { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
+    p { margin: 8px 0 0; color: var(--muted); font-size: 14px; }
+    .drop {
+      margin-top: 24px;
+      border: 1px dashed var(--border);
+      background: var(--surface);
+      padding: 36px 20px;
+      text-align: center;
+      cursor: pointer;
+    }
+    .drop.over { border-color: var(--accent); }
+    .drop strong { display: block; font-size: 15px; }
+    .drop span { display: block; margin-top: 6px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+    .err {
+      margin-top: 12px;
+      color: #dc2626;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+    .out { margin-top: 24px; display: none; }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+    }
+    .kpi, .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 14px 16px;
+    }
+    .panel { margin-top: 16px; }
+    .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .val { margin-top: 4px; font-family: var(--mono); font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
+    th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--border); }
+    th.num, td.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    tr:last-child td { border-bottom: 0; }
+    .actions { margin-top: 16px; display: flex; gap: 10px; }
+    button {
+      font: 500 13px/1 var(--sans);
+      padding: 9px 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--accent); color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>devday</h1>
+    <p>Client-side viewer for <code>devday-public.json</code>. Nothing is uploaded to any server.</p>
+
+    <div class="drop" id="drop">
+      <strong>Drop devday-public.json here, or click to select</strong>
+      <span>Only aggregate Zero-PII counts (date, harness, model, tokens, credits, USD, app minutes).</span>
+      <input type="file" id="file" accept="application/json,.json" hidden />
+    </div>
+    <div class="err" id="err"></div>
+
+    <div class="out" id="out">
+      <div class="kpis" id="kpis"></div>
+      <div class="panel">
+        <div class="label">By Harness</div>
+        <div id="harness-table"></div>
+      </div>
+      <div class="panel">
+        <div class="label">By Model</div>
+        <div id="model-table"></div>
+      </div>
+      <div class="panel">
+        <div class="label">Focused Apps</div>
+        <div id="app-table"></div>
+      </div>
+      <div class="actions">
+        <button id="export-svg">Download SVG Summary Card</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ALLOWED_TOP = new Set(['schema_version', 'generated_at', 'handle', 'display_name', 'daily']);
+    const drop = document.getElementById('drop');
+    const fileInput = document.getElementById('file');
+    const errEl = document.getElementById('err');
+    const outEl = document.getElementById('out');
+    let lastSummary = null;
+
+    const fmtTok = n => n >= 1e9 ? (n/1e9).toFixed(2)+'B' : n >= 1e6 ? (n/1e6).toFixed(2)+'M' : n >= 1e3 ? (n/1e3).toFixed(1)+'K' : String(n);
+    const fmtMin = m => m >= 60 ? Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m' : m+'m';
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+    function validatePayload(data) {
+      if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Invalid JSON object');
+      if (data.schema_version !== 1) throw new Error('Unsupported schema_version (expected 1)');
+      for (const key of Object.keys(data)) {
+        if (!ALLOWED_TOP.has(key)) throw new Error('Rejected unexpected field: ' + key);
+      }
+      if (!Array.isArray(data.daily)) throw new Error('daily must be an array');
+    }
+
+    function renderPayload(data) {
+      const hMap = new Map();
+      const mMap = new Map();
+      const aMap = new Map();
+      let tokens = 0, estUsd = 0, credits = 0, minutes = 0;
+
+      for (const d of data.daily) {
+        for (const h of (d.by_harness || [])) {
+          tokens += h.tokens || 0;
+          estUsd += h.estimated_usd || 0;
+          credits += h.native_credits || 0;
+          const prev = hMap.get(h.harness) || { tokens: 0, usd: 0, credits: 0 };
+          hMap.set(h.harness, { tokens: prev.tokens + (h.tokens || 0), usd: prev.usd + (h.estimated_usd || 0), credits: prev.credits + (h.native_credits || 0) });
+        }
+        for (const m of (d.by_model || [])) {
+          mMap.set(m.model, (mMap.get(m.model) || 0) + (m.tokens || 0));
+        }
+        for (const a of (d.by_app || [])) {
+          minutes += a.minutes || 0;
+          aMap.set(a.app, (aMap.get(a.app) || 0) + (a.minutes || 0));
+        }
+      }
+
+      lastSummary = { handle: data.handle || data.display_name || 'devday', days: data.daily.length, tokens, estUsd, credits, minutes };
+
+      document.getElementById('kpis').innerHTML = [
+        ['Days', String(data.daily.length)],
+        ['Total Tokens', fmtTok(tokens)],
+        ['Est. USD / Credits', '$' + estUsd.toFixed(2) + (credits > 0 ? ' · ' + credits.toFixed(2) + ' cr' : '')],
+        ['Focused Time', fmtMin(minutes)],
+      ].map(([l, v]) => '<div class="kpi"><div class="label">' + esc(l) + '</div><div class="val">' + esc(v) + '</div></div>').join('');
+
+      const harnesses = [...hMap.entries()].sort((a, b) => b[1].tokens - a[1].tokens);
+      document.getElementById('harness-table').innerHTML = harnesses.length
+        ? '<table><thead><tr><th>Harness</th><th class="num">Tokens</th><th class="num">Est. USD</th></tr></thead><tbody>' +
+          harnesses.map(([k, v]) => '<tr><td>' + esc(k) + '</td><td class="num">' + esc(fmtTok(v.tokens)) + '</td><td class="num">$' + v.usd.toFixed(2) + '</td></tr>').join('') + '</tbody></table>'
+        : '<p>No harness data.</p>';
+
+      const models = [...mMap.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12);
+      document.getElementById('model-table').innerHTML = models.length
+        ? '<table><thead><tr><th>Model</th><th class="num">Tokens</th></tr></thead><tbody>' +
+          models.map(([k, v]) => '<tr><td>' + esc(k) + '</td><td class="num">' + esc(fmtTok(v)) + '</td></tr>').join('') + '</tbody></table>'
+        : '<p>No model data.</p>';
+
+      const apps = [...aMap.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12);
+      document.getElementById('app-table').innerHTML = apps.length
+        ? '<table><thead><tr><th>App</th><th class="num">Duration</th></tr></thead><tbody>' +
+          apps.map(([k, v]) => '<tr><td>' + esc(k) + '</td><td class="num">' + esc(fmtMin(v)) + '</td></tr>').join('') + '</tbody></table>'
+        : '<p>No app activity data.</p>';
+
+      outEl.style.display = 'block';
+    }
+
+    function handleFile(file) {
+      errEl.textContent = '';
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(String(reader.result));
+          validatePayload(data);
+          renderPayload(data);
+        } catch (e) {
+          outEl.style.display = 'none';
+          errEl.textContent = 'Error: ' + e.message;
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    document.getElementById('export-svg').addEventListener('click', () => {
+      if (!lastSummary) return;
+      const s = lastSummary;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="180" viewBox="0 0 600 180">
+  <rect width="600" height="180" fill="#111111"/>
+  <text x="28" y="42" fill="#60a5fa" font-family="monospace" font-size="13">${esc(s.handle)} · devday</text>
+  <text x="28" y="92" fill="#ffffff" font-family="monospace" font-size="34" font-weight="700">${esc(fmtTok(s.tokens))} tokens</text>
+  <text x="28" y="132" fill="#a1a1aa" font-family="monospace" font-size="14">${s.days} days · $${s.estUsd.toFixed(2)} est · ${esc(fmtMin(s.minutes))} focused</text>
+</svg>`;
+      const blob = new Blob([svg], { type: 'image/svg+xml' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'devday-card.svg';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    drop.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', () => handleFile(fileInput.files[0]));
+    drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+    drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+    drop.addEventListener('drop', e => {
+      e.preventDefault();
+      drop.classList.remove('over');
+      handleFile(e.dataTransfer.files[0]);
+    });
+  </script>
+</body>
+</html>
