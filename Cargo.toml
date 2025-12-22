@@ -16,6 +16,9 @@ jiff = "0.2"
 rusqlite = { version = "0.32", features = ["bundled"] }
 rustc-hash = "2"
 thiserror = "2"
+rmcp = { version = "3", default-features = false, features = ["base64", "macros", "server", "transport-io"] }
+schemars = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "io-std", "macros"] }
 
 [profile.release]
 lto = "thin"
