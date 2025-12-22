@@ -1,0 +1,6 @@
+[Unit]
+Description=devday daily reflection reminder
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/notify-send "devday" "Daily summary ready — open your AI harness or run devday reflect"
