@@ -160,9 +160,7 @@ pub struct UsageEvent {
     pub model: String,
     pub tokens: TokenCounts,
     pub native_cost: Option<NativeCost>,
-    pub session_id: Option<String>,
     pub request_id: Option<String>,
-    pub source_file: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -193,16 +191,6 @@ impl CostTotals {
         if let Some(v) = eval.effective_usd {
             self.effective_usd += v;
         }
-    }
-
-    pub fn merge(&mut self, other: &CostTotals) {
-        self.native_usd += other.native_usd;
-        self.native_credits += other.native_credits;
-        self.estimated_usd += other.estimated_usd;
-        self.effective_usd += other.effective_usd;
-        self.has_native_usd |= other.has_native_usd;
-        self.has_native_credits |= other.has_native_credits;
-        self.has_estimated_usd |= other.has_estimated_usd;
     }
 }
 
@@ -341,9 +329,18 @@ mod tests {
 
     #[test]
     fn harness_kind_parses_aliases() {
-        assert_eq!("claude".parse::<HarnessKind>().unwrap(), HarnessKind::ClaudeCode);
-        assert_eq!("claude-code".parse::<HarnessKind>().unwrap(), HarnessKind::ClaudeCode);
-        assert_eq!("opencode".parse::<HarnessKind>().unwrap(), HarnessKind::OpenCode);
+        assert_eq!(
+            "claude".parse::<HarnessKind>().unwrap(),
+            HarnessKind::ClaudeCode
+        );
+        assert_eq!(
+            "claude-code".parse::<HarnessKind>().unwrap(),
+            HarnessKind::ClaudeCode
+        );
+        assert_eq!(
+            "opencode".parse::<HarnessKind>().unwrap(),
+            HarnessKind::OpenCode
+        );
         assert_eq!("kiro".parse::<HarnessKind>().unwrap(), HarnessKind::Kiro);
     }
 }
