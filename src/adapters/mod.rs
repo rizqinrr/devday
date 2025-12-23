@@ -56,10 +56,10 @@ impl AdapterRegistry {
         let mut jobs: Vec<(Arc<dyn HarnessAdapter>, PathBuf, u64)> = Vec::new();
 
         for adapter in &self.adapters {
-            if let Some(filter) = harness_filter {
-                if &adapter.kind() != filter {
-                    continue;
-                }
+            if let Some(filter) = harness_filter
+                && &adapter.kind() != filter
+            {
+                continue;
             }
             for path in adapter.discover_paths(config) {
                 let Ok(meta) = fs::metadata(&path) else {
@@ -68,10 +68,10 @@ impl AdapterRegistry {
                 if !meta.is_file() {
                     continue;
                 }
-                if let (Some(since), Ok(mtime)) = (modified_since, meta.modified()) {
-                    if mtime < since {
-                        continue;
-                    }
+                if let (Some(since), Ok(mtime)) = (modified_since, meta.modified())
+                    && mtime < since
+                {
+                    continue;
                 }
                 jobs.push((Arc::clone(adapter), path, meta.len()));
             }
