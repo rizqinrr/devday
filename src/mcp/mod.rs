@@ -73,12 +73,14 @@ impl DevdayMcpServer {
         };
 
         let registry = AdapterRegistry::default_v1();
+        let range = TimeRange::single_day(date);
         let parsed = registry.load_all_events(&self.config, None, None);
+        let activity = crate::watcher::storage::query_activity_range(&self.paths.activity_db(), range);
         let report = build_report(
             &format!("today {date}"),
             parsed.events,
-            Vec::new(),
-            TimeRange::single_day(date),
+            activity,
+            range,
             &tz,
             &self.pricing,
             self.cost_mode,
@@ -118,10 +120,11 @@ impl DevdayMcpServer {
             .map(|s| HarnessKind::from_str(s).unwrap());
         let registry = AdapterRegistry::default_v1();
         let parsed = registry.load_all_events(&self.config, harness_filter.as_ref(), None);
+        let activity = crate::watcher::storage::query_activity_range(&self.paths.activity_db(), range);
         let report = build_report(
             &label,
             parsed.events,
-            Vec::new(),
+            activity,
             range,
             &tz,
             &self.pricing,
