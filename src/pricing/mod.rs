@@ -23,14 +23,13 @@ pub struct PricingEngine {
 
 impl PricingEngine {
     pub fn load(overrides: &UserPricingConfig) -> Self {
-        let mut prices: FxHashMap<String, ModelPrice> =
-            serde_json::from_str::<std::collections::HashMap<String, ModelPrice>>(
-                DEFAULT_PRICES_JSON,
-            )
-            .unwrap_or_default()
-            .into_iter()
-            .map(|(k, v)| (normalize_model_key(&k), v))
-            .collect();
+        let mut prices: FxHashMap<String, ModelPrice> = serde_json::from_str::<
+            std::collections::HashMap<String, ModelPrice>,
+        >(DEFAULT_PRICES_JSON)
+        .unwrap_or_default()
+        .into_iter()
+        .map(|(k, v)| (normalize_model_key(&k), v))
+        .collect();
 
         for (name, ov) in &overrides.models {
             prices.insert(
@@ -83,7 +82,9 @@ impl PricingEngine {
             price.input_per_m
         };
         let output_rate = if is_long {
-            price.long_context_output_per_m.unwrap_or(price.output_per_m)
+            price
+                .long_context_output_per_m
+                .unwrap_or(price.output_per_m)
         } else {
             price.output_per_m
         };
@@ -160,16 +161,18 @@ mod tests {
     use crate::config::ModelPriceOverride;
     use crate::model::{HarnessKind, NativeCost, TokenCounts};
 
-    fn sample_event(model: &str, tokens: TokenCounts, native_cost: Option<NativeCost>) -> UsageEvent {
+    fn sample_event(
+        model: &str,
+        tokens: TokenCounts,
+        native_cost: Option<NativeCost>,
+    ) -> UsageEvent {
         UsageEvent {
             harness: HarnessKind::ClaudeCode,
             timestamp: jiff::Timestamp::UNIX_EPOCH,
             model: model.to_string(),
             tokens,
             native_cost,
-            session_id: None,
             request_id: None,
-            source_file: None,
         }
     }
 
