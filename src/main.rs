@@ -8,6 +8,8 @@ mod model;
 mod pricing;
 mod reflect;
 mod render;
+mod sync;
+mod watcher;
 
 use adapters::AdapterRegistry;
 use aggregate::{build_report, build_wrapped, TimeRange};
@@ -19,10 +21,20 @@ use dashboard::{
     DashboardPayload,
 };
 use jiff::civil::Date;
-use model::{CostMode, HarnessKind};
+use model::{ActivityBucket, CostMode, HarnessKind};
 use pricing::PricingEngine;
 use std::path::PathBuf;
 use std::str::FromStr;
+
+fn load_activity(paths: &DevdayPaths, cfg: &AppConfig, range: TimeRange) -> Vec<ActivityBucket> {
+    let mut rows = watcher::storage::query_activity_range(&paths.activity_db(), range);
+    if cfg.activitywatch.enabled {
+        if let Some(aw_db) = &cfg.activitywatch.db_path {
+            rows.extend(watcher::activitywatch::read_activitywatch_sqlite(aw_db, range));
+        }
+    }
+    rows
+}
 
 fn main() {
     let cli = Cli::parse();
@@ -47,12 +59,14 @@ fn main() {
 
     match cli.command {
         None | Some(Commands::Today { date: None }) => {
+            let range = TimeRange::single_day(today);
             let parsed = registry.load_all_events(&cfg, harness_filter.as_ref(), None);
+            let activity = load_activity(&paths, &cfg, range);
             let report = build_report(
                 &format!("today {today}"),
                 parsed.events,
-                Vec::new(),
-                TimeRange::single_day(today),
+                activity,
+                range,
                 &tz,
                 &pricing,
                 cost_mode,
@@ -65,12 +79,14 @@ fn main() {
                 eprintln!("devday: invalid date '{raw}': {e}");
                 std::process::exit(2);
             });
+            let range = TimeRange::single_day(date);
             let parsed = registry.load_all_events(&cfg, harness_filter.as_ref(), None);
+            let activity = load_activity(&paths, &cfg, range);
             let report = build_report(
                 &format!("date {date}"),
                 parsed.events,
-                Vec::new(),
-                TimeRange::single_day(date),
+                activity,
+                range,
                 &tz,
                 &pricing,
                 cost_mode,
@@ -86,12 +102,14 @@ fn main() {
                 }),
                 None => (today.year(), today.month()),
             };
+            let range = TimeRange::month(year, m);
             let parsed = registry.load_all_events(&cfg, harness_filter.as_ref(), None);
+            let activity = load_activity(&paths, &cfg, range);
             let report = build_report(
                 &format!("month {year}-{m:02}"),
                 parsed.events,
-                Vec::new(),
-                TimeRange::month(year, m),
+                activity,
+                range,
                 &tz,
                 &pricing,
                 cost_mode,
@@ -101,12 +119,14 @@ fn main() {
         }
         Some(Commands::Year { year }) => {
             let y = year.unwrap_or_else(|| today.year());
+            let range = TimeRange::year(y);
             let parsed = registry.load_all_events(&cfg, harness_filter.as_ref(), None);
+            let activity = load_activity(&paths, &cfg, range);
             let report = build_report(
                 &format!("year {y}"),
                 parsed.events,
-                Vec::new(),
-                TimeRange::year(y),
+                activity,
+                range,
                 &tz,
                 &pricing,
                 cost_mode,
@@ -117,7 +137,8 @@ fn main() {
         Some(Commands::Wrapped { year, html }) => {
             let y = year.unwrap_or_else(|| today.year());
             let parsed = registry.load_all_events(&cfg, harness_filter.as_ref(), None);
-            let wrapped = build_wrapped(y, parsed.events, Vec::new(), &tz, &pricing, cost_mode);
+            let activity = load_activity(&paths, &cfg, TimeRange::year(y));
+            let wrapped = build_wrapped(y, parsed.events, activity, &tz, &pricing, cost_mode);
             if let Some(target) = html {
                 let out_path = if target.is_empty() {
                     paths.cache_dir.join(format!("wrapped-{y}.html"))
@@ -135,12 +156,14 @@ fn main() {
             }
         }
         Some(Commands::All) => {
+            let range = TimeRange::all();
             let parsed = registry.load_all_events(&cfg, harness_filter.as_ref(), None);
+            let activity = load_activity(&paths, &cfg, range);
             let report = build_report(
                 "all time",
                 parsed.events,
-                Vec::new(),
-                TimeRange::all(),
+                activity,
+                range,
                 &tz,
                 &pricing,
                 cost_mode,
@@ -151,11 +174,12 @@ fn main() {
         Some(Commands::Dashboard { output, no_open }) => {
             let parsed = registry.load_all_events(&cfg, harness_filter.as_ref(), None);
             let warnings = parsed.warnings.len();
+            let all_activity = load_activity(&paths, &cfg, TimeRange::all());
             let payload = DashboardPayload {
                 today: build_report(
                     &format!("today {today}"),
                     parsed.events.clone(),
-                    Vec::new(),
+                    all_activity.clone(),
                     TimeRange::single_day(today),
                     &tz,
                     &pricing,
@@ -165,7 +189,7 @@ fn main() {
                 month: build_report(
                     &format!("month {}-{:02}", today.year(), today.month()),
                     parsed.events.clone(),
-                    Vec::new(),
+                    all_activity.clone(),
                     TimeRange::month(today.year(), today.month()),
                     &tz,
                     &pricing,
@@ -175,7 +199,7 @@ fn main() {
                 year: build_report(
                     &format!("year {}", today.year()),
                     parsed.events.clone(),
-                    Vec::new(),
+                    all_activity.clone(),
                     TimeRange::year(today.year()),
                     &tz,
                     &pricing,
@@ -185,7 +209,7 @@ fn main() {
                 all: build_report(
                     "all time",
                     parsed.events,
-                    Vec::new(),
+                    all_activity,
                     TimeRange::all(),
                     &tz,
                     &pricing,
@@ -204,6 +228,15 @@ fn main() {
                 open_in_browser(&out_path);
             }
         }
+        Some(Commands::Watch {
+            flush_interval,
+            idle_secs,
+        }) => {
+            if let Err(err) = watcher::run_watch_loop(&paths, &cfg, flush_interval, idle_secs) {
+                eprintln!("devday watch: {err}");
+                std::process::exit(1);
+            }
+        }
         Some(Commands::Mcp) => {
             mcp::run_mcp_server(paths, cfg, cost_mode);
         }
@@ -220,9 +253,63 @@ fn main() {
                 std::process::exit(1);
             }
         }
-        Some(other) => {
-            eprintln!("devday: command {other:?} is scheduled for the next phase");
-            std::process::exit(1);
+        Some(Commands::Export { public, output }) => {
+            if !public {
+                eprintln!("devday export: pass --public to export Zero-PII snapshot");
+                std::process::exit(2);
+            }
+            let parsed = registry.load_all_events(&cfg, harness_filter.as_ref(), None);
+            let activity = load_activity(&paths, &cfg, TimeRange::all());
+            let report = build_report(
+                "all time",
+                parsed.events,
+                activity,
+                TimeRange::all(),
+                &tz,
+                &pricing,
+                cost_mode,
+                parsed.warnings.len(),
+            );
+            let payload = sync::export::build_public_payload(
+                &report,
+                &today.to_string(),
+                cfg.sync.handle.clone(),
+                cfg.sync.display_name.clone(),
+            );
+            let out_path = output.unwrap_or_else(|| PathBuf::from("devday-public.json"));
+            if let Err(err) = sync::export::write_public_json(&out_path, &payload) {
+                eprintln!("devday export: failed to write {}: {err}", out_path.display());
+                std::process::exit(1);
+            }
+            println!(
+                "Exported {} days (Zero-PII) to {}",
+                payload.daily.len(),
+                out_path.display()
+            );
+        }
+        Some(Commands::Sync { dry_run }) => {
+            let parsed = registry.load_all_events(&cfg, harness_filter.as_ref(), None);
+            let activity = load_activity(&paths, &cfg, TimeRange::all());
+            let report = build_report(
+                "all time",
+                parsed.events,
+                activity,
+                TimeRange::all(),
+                &tz,
+                &pricing,
+                cost_mode,
+                parsed.warnings.len(),
+            );
+            let payload = sync::export::build_public_payload(
+                &report,
+                &today.to_string(),
+                cfg.sync.handle.clone(),
+                cfg.sync.display_name.clone(),
+            );
+            let code = sync::client::run_sync(&payload, cfg.sync.endpoint.as_deref(), dry_run);
+            if code != 0 {
+                std::process::exit(code);
+            }
         }
     }
 }
