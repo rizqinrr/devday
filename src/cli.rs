@@ -39,6 +39,10 @@ pub struct Cli {
     #[arg(long, global = true)]
     pub tz: Option<String>,
 
+    /// Print detailed parser warnings to stderr.
+    #[arg(long, short = 'v', global = true)]
+    pub verbose: bool,
+
     #[command(subcommand)]
     pub command: Option<Commands>,
 }
