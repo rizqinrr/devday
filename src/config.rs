@@ -121,10 +121,6 @@ impl DevdayPaths {
     pub fn activity_db(&self) -> PathBuf {
         self.data_dir.join("activity.db")
     }
-
-    pub fn sync_file(&self) -> PathBuf {
-        self.config_dir.join("sync.toml")
-    }
 }
 
 impl AppConfig {
@@ -192,10 +188,9 @@ fn parse_fixed_offset(raw: &str) -> Option<jiff::tz::Offset> {
     }
     let (sign, rest) = if let Some(r) = raw.strip_prefix('+') {
         (1i32, r)
-    } else if let Some(r) = raw.strip_prefix('-') {
-        (-1i32, r)
     } else {
-        return None;
+        let r = raw.strip_prefix('-')?;
+        (-1i32, r)
     };
     let (hours, mins) = match rest.split_once(':') {
         Some((h, m)) => (h.parse::<i32>().ok()?, m.parse::<i32>().ok()?),
@@ -229,7 +224,10 @@ flush_interval_secs = 600
     #[test]
     fn resolve_timezone_handles_utc_offset() {
         let tz = resolve_timezone(Some("UTC+07:00"));
-        assert_eq!(tz.to_offset(jiff::Timestamp::UNIX_EPOCH).seconds(), 7 * 3600);
+        assert_eq!(
+            tz.to_offset(jiff::Timestamp::UNIX_EPOCH).seconds(),
+            7 * 3600
+        );
     }
 
     #[test]
