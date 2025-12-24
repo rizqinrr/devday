@@ -51,7 +51,11 @@ pub fn read_reflection(paths: &DevdayPaths, date: Date) -> Option<String> {
     fs::read_to_string(file).ok()
 }
 
-pub fn run_interactive_reflect(paths: &DevdayPaths, config: &AppConfig, date: Date) -> io::Result<()> {
+pub fn run_interactive_reflect(
+    paths: &DevdayPaths,
+    config: &AppConfig,
+    date: Date,
+) -> io::Result<()> {
     if let Some(existing) = read_reflection(paths, date) {
         println!("Existing reflection for {date}:\n\n{existing}\n---");
     }
