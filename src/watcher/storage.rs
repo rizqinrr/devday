@@ -1,7 +1,7 @@
 use crate::aggregate::TimeRange;
 use crate::model::ActivityBucket;
 use jiff::civil::Date;
-use rusqlite::{params, Connection, OpenFlags};
+use rusqlite::{Connection, OpenFlags, params};
 use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
@@ -75,8 +75,8 @@ pub fn query_activity_range(path: &Path, range: TimeRange) -> Vec<ActivityBucket
 }
 
 pub fn query_from_conn(conn: &Connection, range: TimeRange) -> Vec<ActivityBucket> {
-    let Ok(mut stmt) =
-        conn.prepare("SELECT date, app_name, duration_secs FROM daily_app_activity ORDER BY date ASC")
+    let Ok(mut stmt) = conn
+        .prepare("SELECT date, app_name, duration_secs FROM daily_app_activity ORDER BY date ASC")
     else {
         return Vec::new();
     };
