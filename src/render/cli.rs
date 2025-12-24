@@ -47,7 +47,10 @@ pub fn render_report(report: &UsageReport, by_model: bool, by_app: bool, as_json
     }
 
     let mut out = String::new();
-    out.push_str(&format!("devday  {}  ({})\n", report.label, report.timezone));
+    out.push_str(&format!(
+        "devday  {}  ({})\n",
+        report.label, report.timezone
+    ));
     out.push_str(&format!(
         "tokens  {:>10}  (in {} / out {} / cache_r {} / cache_w {} / reason {})\n",
         format_tokens(report.tokens.total()),
@@ -135,7 +138,10 @@ pub fn render_wrapped(w: &WrappedSummary, as_json: bool) -> String {
 
     let mut out = String::new();
     out.push_str(&format!("devday wrapped {}  ({})\n", w.year, w.timezone));
-    out.push_str(&format!("tokens         {}\n", format_tokens(w.tokens.total())));
+    out.push_str(&format!(
+        "tokens         {}\n",
+        format_tokens(w.tokens.total())
+    ));
     out.push_str(&format!("cost           {}\n", format_cost(&w.costs)));
     out.push_str(&format!("active days    {}\n", w.active_days));
     out.push_str(&format!("longest streak {} days\n", w.longest_streak));
