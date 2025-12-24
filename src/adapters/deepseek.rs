@@ -8,9 +8,10 @@ use std::path::{Path, PathBuf};
 
 /// Adapter for DeepSeek Harness (`dsh`).
 ///
-/// Reads uncompressed session projection caches (`storages/session_projcache/sessions/*.json`)
-/// and falls back to uncompressed `sessions/**/*.jsonl` files when present, avoiding heavy
-/// native zstd bindings.
+/// Matches the upstream `@deepseek-ai/dsh-session-projection-cache` format:
+/// `storages/session_projcache/sessions/*.json` with
+/// `{ identity: { createdAt, ... }, rows: { tokenUsage: { val: { totals: { ... } } } } }`.
+/// Also supports uncompressed `sessions/**/*.jsonl` files as a fallback, avoiding native zstd deps.
 pub struct DeepSeekAdapter;
 
 impl DeepSeekAdapter {
@@ -124,8 +125,15 @@ fn parse_uncompressed_jsonl(path: &Path) -> AdapterParseResult {
 }
 
 fn extract_dsh_event(val: &serde_json::Value, path: &Path, line_no: usize) -> Option<UsageEvent> {
-    let usage = val
-        .get("usage")
+    // Upstream `session_projcache` layout: rows.tokenUsage.val.totals
+    let projcache_totals = val
+        .get("rows")
+        .and_then(|r| r.get("tokenUsage"))
+        .and_then(|t| t.get("val"))
+        .and_then(|v| v.get("totals"));
+
+    let usage = projcache_totals
+        .or_else(|| val.get("usage"))
         .or_else(|| val.get("tokenUsage"))
         .or_else(|| val.get("payload").and_then(|p| p.get("usage")))
         .unwrap_or(val);
@@ -161,8 +169,11 @@ fn extract_dsh_event(val: &serde_json::Value, path: &Path, line_no: usize) -> Op
         return None;
     }
 
+    // Intentionally never reads `identity.cwd` (Zero-PII).
     let ts = val
-        .get("updatedAt")
+        .get("identity")
+        .and_then(|id| id.get("createdAt"))
+        .or_else(|| val.get("updatedAt"))
         .or_else(|| val.get("createdAt"))
         .or_else(|| val.get("timestamp"))
         .and_then(parse_timestamp)?;
@@ -219,12 +230,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn parses_deepseek_projection_cache_fixture() {
+    fn parses_upstream_deepseek_projection_cache_fixture() {
         let path = Path::new("tests/fixtures/deepseek_session_cache.json");
         let res = DeepSeekAdapter.parse_path(path);
         assert_eq!(res.warnings.len(), 0);
         assert_eq!(res.events.len(), 1);
-        assert_eq!(res.events[0].model, "deepseek-reasoner");
+        assert_eq!(res.events[0].model, "deepseek-chat");
         assert_eq!(res.events[0].tokens.input, 1200);
         assert_eq!(res.events[0].tokens.cache_read, 4800);
         assert_eq!(res.events[0].tokens.cache_write, 300);
