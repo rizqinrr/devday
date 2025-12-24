@@ -56,10 +56,10 @@ pub fn build_public_payload(
 }
 
 pub fn write_public_json(path: &Path, payload: &PublicPayload) -> io::Result<()> {
-    if let Some(parent) = path.parent() {
-        if !parent.as_os_str().is_empty() {
-            fs::create_dir_all(parent)?;
-        }
+    if let Some(parent) = path.parent()
+        && !parent.as_os_str().is_empty()
+    {
+        fs::create_dir_all(parent)?;
     }
     let json = serde_json::to_string_pretty(payload)
         .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
@@ -69,7 +69,9 @@ pub fn write_public_json(path: &Path, payload: &PublicPayload) -> io::Result<()>
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::{ActivityBucket, CostMode, CostTotals, DailySummary, HarnessSummary, TokenCounts};
+    use crate::model::{
+        ActivityBucket, CostMode, CostTotals, DailySummary, HarnessSummary, TokenCounts,
+    };
 
     #[test]
     fn zero_pii_audit_excludes_paths_and_prompts() {
