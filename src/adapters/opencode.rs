@@ -65,7 +65,7 @@ impl HarnessAdapter for OpenCodeAdapter {
         let _ = conn.busy_timeout(Duration::from_millis(500));
         let _ = conn.execute_batch("PRAGMA query_only = ON;");
 
-        if let Err(err) = query_connection(&conn, path, &mut out) {
+        if let Err(err) = query_session_v2(&conn, &mut out) {
             out.warnings.push(ParseWarning {
                 harness: HarnessKind::OpenCode,
                 path: path.to_path_buf(),
@@ -78,58 +78,56 @@ impl HarnessAdapter for OpenCodeAdapter {
     }
 }
 
-fn query_connection(
-    conn: &Connection,
-    path: &Path,
-    out: &mut AdapterParseResult,
-) -> rusqlite::Result<()> {
+fn parse_model_field(raw: &str) -> String {
+    let trimmed = raw.trim();
+    if trimmed.starts_with('{')
+        && let Ok(val) = serde_json::from_str::<serde_json::Value>(trimmed)
+        && let Some(id) = val.get("id").and_then(|v| v.as_str())
+        && !id.is_empty()
+    {
+        return id.to_string();
+    }
+    if trimmed.is_empty() {
+        "unknown".to_string()
+    } else {
+        trimmed.to_string()
+    }
+}
+
+fn query_session_v2(conn: &Connection, out: &mut AdapterParseResult) -> rusqlite::Result<()> {
     let sql = "
         SELECT
-            m.id,
-            m.session_id,
-            COALESCE(m.model, s.model, 'unknown'),
-            COALESCE(m.tokens_input, 0),
-            COALESCE(m.tokens_output, 0),
-            COALESCE(m.tokens_reasoning, 0),
-            COALESCE(m.tokens_cache_read, 0),
-            COALESCE(m.tokens_cache_write, 0),
-            m.cost,
-            m.time_created
-        FROM session_message m
-        LEFT JOIN session_v2 s ON s.id = m.session_id
+            id,
+            COALESCE(model, 'unknown'),
+            COALESCE(tokens_input, 0),
+            COALESCE(tokens_output, 0),
+            COALESCE(tokens_reasoning, 0),
+            COALESCE(tokens_cache_read, 0),
+            COALESCE(tokens_cache_write, 0),
+            cost,
+            time_created
+        FROM session_v2
     ";
 
     let mut stmt = conn.prepare(sql)?;
     let rows = stmt.query_map([], |row| {
-        let id: Option<String> = row.get(0)?;
-        let session_id: Option<String> = row.get(1)?;
-        let model: String = row.get(2)?;
-        let input: i64 = row.get(3)?;
-        let output: i64 = row.get(4)?;
-        let reasoning: i64 = row.get(5)?;
-        let cache_read: i64 = row.get(6)?;
-        let cache_write: i64 = row.get(7)?;
-        let cost: Option<f64> = row.get(8)?;
-        let time_created: i64 = row.get(9)?;
         Ok((
-            id,
-            session_id,
-            model,
-            input,
-            output,
-            reasoning,
-            cache_read,
-            cache_write,
-            cost,
-            time_created,
+            row.get::<_, Option<String>>(0)?,
+            row.get::<_, String>(1)?,
+            row.get::<_, i64>(2)?,
+            row.get::<_, i64>(3)?,
+            row.get::<_, i64>(4)?,
+            row.get::<_, i64>(5)?,
+            row.get::<_, i64>(6)?,
+            row.get::<_, Option<f64>>(7)?,
+            row.get::<_, i64>(8)?,
         ))
     })?;
 
     for row in rows {
         let Ok((
             id,
-            session_id,
-            model,
+            model_raw,
             input,
             output,
             reasoning,
@@ -149,7 +147,10 @@ fn query_connection(
             cache_read: cache_read.max(0) as u64,
             cache_write: cache_write.max(0) as u64,
         };
-        if tokens.is_zero() && cost.is_none() {
+        let native_cost = cost
+            .filter(|&c| c > 0.0)
+            .map(|amount| NativeCost::Usd { amount });
+        if tokens.is_zero() && native_cost.is_none() {
             continue;
         }
 
@@ -165,12 +166,10 @@ fn query_connection(
         out.events.push(UsageEvent {
             harness: HarnessKind::OpenCode,
             timestamp,
-            model,
+            model: parse_model_field(&model_raw),
             tokens,
-            native_cost: cost.map(|amount| NativeCost::Usd { amount }),
-            session_id,
+            native_cost,
             request_id: id,
-            source_file: Some(path.display().to_string()),
         });
     }
 
@@ -182,14 +181,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn queries_opencode_schema_in_memory() {
+    fn queries_opencode_session_v2_schema_and_json_model() {
         let conn = Connection::open_in_memory().unwrap();
         conn.execute_batch(
             "
-            CREATE TABLE session_v2 (id TEXT PRIMARY KEY, model TEXT, directory TEXT);
-            CREATE TABLE session_message (
+            CREATE TABLE session_v2 (
                 id TEXT PRIMARY KEY,
-                session_id TEXT,
                 model TEXT,
                 tokens_input INTEGER,
                 tokens_output INTEGER,
@@ -199,17 +196,30 @@ mod tests {
                 cost REAL,
                 time_created INTEGER
             );
-            INSERT INTO session_v2 VALUES ('s1', 'deepseek-chat', '/secret/dir');
-            INSERT INTO session_message VALUES ('m1', 's1', NULL, 1000, 500, 200, 300, 50, 0.012, 1798761600000);
+            INSERT INTO session_v2 VALUES (
+                's1',
+                '{\"id\":\"glm-5.3-flash-free\",\"providerID\":\"opencode\"}',
+                1000, 500, 200, 300, 50, 0.012, 1798761600000
+            );
+            INSERT INTO session_v2 VALUES (
+                's2',
+                'deepseek-chat',
+                400, 100, 0, 0, 0, 0.0, 1798761600000
+            );
             ",
         )
         .unwrap();
 
         let mut out = AdapterParseResult::default();
-        query_connection(&conn, Path::new(":memory:"), &mut out).unwrap();
-        assert_eq!(out.events.len(), 1);
-        assert_eq!(out.events[0].model, "deepseek-chat");
+        query_session_v2(&conn, &mut out).unwrap();
+        assert_eq!(out.events.len(), 2);
+        assert_eq!(out.events[0].model, "glm-5.3-flash-free");
         assert_eq!(out.events[0].tokens.total(), 2050);
-        assert_eq!(out.events[0].native_cost, Some(NativeCost::Usd { amount: 0.012 }));
+        assert_eq!(
+            out.events[0].native_cost,
+            Some(NativeCost::Usd { amount: 0.012 })
+        );
+        assert_eq!(out.events[1].model, "deepseek-chat");
+        assert_eq!(out.events[1].native_cost, None);
     }
 }
