@@ -11,6 +11,8 @@ pub enum HarnessKind {
     #[serde(rename = "opencode")]
     OpenCode,
     Kiro,
+    Codex,
+    DeepSeek,
     #[serde(untagged)]
     Custom(String),
 }
@@ -22,6 +24,8 @@ impl HarnessKind {
             HarnessKind::ClaudeCode => "claude-code",
             HarnessKind::OpenCode => "opencode",
             HarnessKind::Kiro => "kiro",
+            HarnessKind::Codex => "codex",
+            HarnessKind::DeepSeek => "deepseek",
             HarnessKind::Custom(name) => name.as_str(),
         }
     }
@@ -43,6 +47,8 @@ impl FromStr for HarnessKind {
             "claude-code" | "claude_code" | "claude" => HarnessKind::ClaudeCode,
             "opencode" | "open-code" => HarnessKind::OpenCode,
             "kiro" => HarnessKind::Kiro,
+            "codex" => HarnessKind::Codex,
+            "deepseek" | "dsh" | "deepseek-harness" => HarnessKind::DeepSeek,
             other => HarnessKind::Custom(other.to_string()),
         };
         Ok(kind)
