@@ -1,10 +1,13 @@
 pub mod activitywatch;
+#[cfg(target_os = "linux")]
 pub mod linux;
+#[cfg(target_os = "macos")]
 pub mod macos;
 pub mod storage;
+#[cfg(target_os = "windows")]
 pub mod windows;
 
-use crate::config::{resolve_timezone, AppConfig, DevdayPaths};
+use crate::config::{AppConfig, DevdayPaths, resolve_timezone};
 use jiff::civil::Date;
 use std::collections::HashMap;
 use std::thread;
@@ -105,7 +108,8 @@ pub fn run_watch_loop(
     idle_override: Option<u64>,
 ) -> Result<(), String> {
     let db_path = paths.activity_db();
-    let conn = storage::open_rw(&db_path).map_err(|e| format!("failed to open activity db: {e}"))?;
+    let conn =
+        storage::open_rw(&db_path).map_err(|e| format!("failed to open activity db: {e}"))?;
 
     let poll_secs = config.watcher.poll_interval_secs.max(1);
     let pulsetime_secs = config.watcher.pulsetime_secs.max(poll_secs * 2);
