@@ -55,10 +55,17 @@ impl HarnessAdapter for AntigravityAdapter {
             .nth(3)
             .and_then(|p| p.file_name())
             .map(|s| s.to_string_lossy().into_owned());
+        let mut last_model: Option<String> = None;
 
         for_each_json_line(
             path,
             |_line_no, val| {
+                if let Some(m) = val.get("model").and_then(|v| v.as_str())
+                    && !m.is_empty()
+                {
+                    last_model = Some(m.to_string());
+                }
+
                 let usage = val.get("usage");
                 let input = usage
                     .and_then(|u| u.get("input_tokens"))
@@ -109,8 +116,10 @@ impl HarnessAdapter for AntigravityAdapter {
                 let model = val
                     .get("model")
                     .and_then(|v| v.as_str())
-                    .unwrap_or("unknown")
-                    .to_string();
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_string)
+                    .or_else(|| last_model.clone())
+                    .unwrap_or_else(|| "unknown".to_string());
 
                 let step_id = val
                     .get("step_index")
@@ -123,9 +132,7 @@ impl HarnessAdapter for AntigravityAdapter {
                     model,
                     tokens,
                     native_cost: None,
-                    session_id: session_id.clone(),
                     request_id: step_id,
-                    source_file: Some(path.display().to_string()),
                 });
             },
             |line, message| {
