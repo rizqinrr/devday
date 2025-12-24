@@ -13,13 +13,13 @@ impl OpenCodeAdapter {
         let base = BaseDirs::new()?;
         #[cfg(target_os = "macos")]
         {
-            return Some(
+            Some(
                 base.home_dir()
                     .join("Library")
                     .join("Application Support")
                     .join("opencode")
                     .join("opencode.db"),
-            );
+            )
         }
         #[cfg(not(target_os = "macos"))]
         {
