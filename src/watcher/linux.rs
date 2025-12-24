@@ -8,20 +8,17 @@ pub struct LinuxIdle;
 
 impl ActivityDriver for LinuxDriver {
     fn active_app(&mut self) -> Option<String> {
-        if std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_some() {
-            if let Some(app) = query_hyprland_class() {
-                return Some(app);
-            }
-        }
-        if std::env::var_os("SWAYSOCK").is_some() {
-            if let Some(app) = query_sway_class() {
-                return Some(app);
-            }
-        }
-        if let Some(app) = query_x11_wm_class() {
+        if std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_some()
+            && let Some(app) = query_hyprland_class()
+        {
             return Some(app);
         }
-        None
+        if std::env::var_os("SWAYSOCK").is_some()
+            && let Some(app) = query_sway_class()
+        {
+            return Some(app);
+        }
+        query_x11_wm_class()
     }
 }
 
@@ -63,19 +60,18 @@ fn query_sway_class() -> Option<String> {
 
 fn find_focused_sway_app(node: &serde_json::Value) -> Option<String> {
     if node.get("focused").and_then(|v| v.as_bool()) == Some(true) {
-        if let Some(app_id) = node.get("app_id").and_then(|v| v.as_str()) {
-            if !app_id.is_empty() {
-                return Some(app_id.to_string());
-            }
+        if let Some(app_id) = node.get("app_id").and_then(|v| v.as_str())
+            && !app_id.is_empty()
+        {
+            return Some(app_id.to_string());
         }
         if let Some(class) = node
             .get("window_properties")
             .and_then(|wp| wp.get("class"))
             .and_then(|v| v.as_str())
+            && !class.is_empty()
         {
-            if !class.is_empty() {
-                return Some(class.to_string());
-            }
+            return Some(class.to_string());
         }
     }
     for key in ["nodes", "floating_nodes"] {
