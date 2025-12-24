@@ -15,7 +15,7 @@ pub enum CostModeArg {
     about = "Read-only developer daily timeline for multi-harness AI usage and app activity"
 )]
 pub struct Cli {
-    /// Filter results to a single harness (antigravity, claude-code, opencode, kiro).
+    /// Filter results to a single harness (antigravity, claude-code, opencode, kiro, codex, deepseek).
     #[arg(long, global = true)]
     pub harness: Option<String>,
 
