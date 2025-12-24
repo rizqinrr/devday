@@ -1,0 +1,11 @@
+{
+  "sessionId": "dsh-sess-001",
+  "model": "deepseek-reasoner",
+  "updatedAt": "2027-01-01T06:30:00Z",
+  "usage": {
+    "uncachedInputTokens": 1200,
+    "cacheReadTokens": 4800,
+    "cacheWriteTokens": 300,
+    "outputTokens": 650
+  }
+}
