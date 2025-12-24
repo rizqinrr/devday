@@ -1,5 +1,5 @@
 use crate::adapters::jsonl::for_each_json_line;
-use crate::adapters::{walk_files_matching, AdapterParseResult, HarnessAdapter, ParseWarning};
+use crate::adapters::{AdapterParseResult, HarnessAdapter, ParseWarning, walk_files_matching};
 use crate::config::AppConfig;
 use crate::model::{HarnessKind, NativeCost, TokenCounts, UsageEvent};
 use directories::BaseDirs;
@@ -43,9 +43,7 @@ impl HarnessAdapter for KiroAdapter {
             path,
             |line_no, val| {
                 let payload = val.get("payload");
-                let is_usage_summary = payload
-                    .and_then(|p| p.get("type"))
-                    .and_then(|v| v.as_str())
+                let is_usage_summary = payload.and_then(|p| p.get("type")).and_then(|v| v.as_str())
                     == Some("usage_summary");
                 if !is_usage_summary {
                     return;
@@ -60,13 +58,14 @@ impl HarnessAdapter for KiroAdapter {
                 };
 
                 let meta = val.get("session_metadata");
-                let native_cost = meta.and_then(|m| m.get("creditSplit")).map(|cs| {
-                    NativeCost::Credits {
+                let native_cost = meta
+                    .and_then(|m| m.get("creditSplit"))
+                    .map(|cs| NativeCost::Credits {
                         main: cs.get("main").and_then(|v| v.as_f64()).unwrap_or(0.0),
                         delegated: cs.get("delegated").and_then(|v| v.as_f64()).unwrap_or(0.0),
                         auxiliary: cs.get("auxiliary").and_then(|v| v.as_f64()).unwrap_or(0.0),
-                    }
-                });
+                    })
+                    .or_else(|| sum_prompt_turn_credits(payload));
 
                 let usage = payload.and_then(|p| p.get("usage"));
                 let tokens = TokenCounts {
@@ -98,9 +97,11 @@ impl HarnessAdapter for KiroAdapter {
                     .unwrap_or("kiro-default")
                     .to_string();
 
-                let req_id = session_id
-                    .as_deref()
-                    .map(|s| format!("kiro:{s}:{line_no}"));
+                let req_id = val
+                    .get("id")
+                    .and_then(|v| v.as_str())
+                    .map(str::to_string)
+                    .or_else(|| session_id.as_deref().map(|s| format!("kiro:{s}:{line_no}")));
 
                 out.events.push(UsageEvent {
                     harness: HarnessKind::Kiro,
@@ -108,9 +109,7 @@ impl HarnessAdapter for KiroAdapter {
                     model,
                     tokens,
                     native_cost,
-                    session_id: session_id.clone(),
                     request_id: req_id,
-                    source_file: Some(path.display().to_string()),
                 });
             },
             |line, message| {
@@ -125,6 +124,26 @@ impl HarnessAdapter for KiroAdapter {
 
         out
     }
+}
+
+fn sum_prompt_turn_credits(payload: Option<&serde_json::Value>) -> Option<NativeCost> {
+    let summaries = payload?.get("promptTurnSummaries")?.as_array()?;
+    let mut total = 0.0f64;
+    let mut found = false;
+    for entry in summaries {
+        let unit = entry.get("unit").and_then(|v| v.as_str()).unwrap_or("");
+        if unit.eq_ignore_ascii_case("credit")
+            && let Some(usage) = entry.get("usage").and_then(|v| v.as_f64())
+        {
+            total += usage;
+            found = true;
+        }
+    }
+    found.then_some(NativeCost::Credits {
+        main: total,
+        delegated: 0.0,
+        auxiliary: 0.0,
+    })
 }
 
 #[cfg(test)]
@@ -142,5 +161,18 @@ mod tests {
             .unwrap();
         assert!((first_credits - 1.85).abs() < 1e-6);
         assert_eq!(res.events[1].model, "claude-sonnet-4");
+    }
+
+    #[test]
+    fn parses_prompt_turn_summaries_credits() {
+        let payload = serde_json::json!({
+            "type": "usage_summary",
+            "promptTurnSummaries": [
+                { "unit": "credit", "usage": 1.25 },
+                { "unit": "credit", "usage": 0.50 }
+            ]
+        });
+        let cost = sum_prompt_turn_credits(Some(&payload)).unwrap();
+        assert!((cost.total_credits().unwrap() - 1.75).abs() < 1e-6);
     }
 }
