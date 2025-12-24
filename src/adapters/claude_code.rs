@@ -1,5 +1,5 @@
 use crate::adapters::jsonl::for_each_json_line;
-use crate::adapters::{walk_files_matching, AdapterParseResult, HarnessAdapter, ParseWarning};
+use crate::adapters::{AdapterParseResult, HarnessAdapter, ParseWarning, walk_files_matching};
 use crate::config::AppConfig;
 use crate::model::{HarnessKind, TokenCounts, UsageEvent};
 use directories::BaseDirs;
@@ -34,9 +34,6 @@ impl HarnessAdapter for ClaudeCodeAdapter {
 
     fn parse_path(&self, path: &Path) -> AdapterParseResult {
         let mut out = AdapterParseResult::default();
-        let session_id = path
-            .file_stem()
-            .map(|s| s.to_string_lossy().into_owned());
 
         for_each_json_line(
             path,
@@ -100,9 +97,7 @@ impl HarnessAdapter for ClaudeCodeAdapter {
                     model,
                     tokens,
                     native_cost: None,
-                    session_id: session_id.clone(),
                     request_id,
-                    source_file: Some(path.display().to_string()),
                 });
             },
             |line, message| {
