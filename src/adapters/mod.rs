@@ -1,5 +1,7 @@
 pub mod antigravity;
 pub mod claude_code;
+pub mod codex;
+pub mod deepseek;
 pub mod jsonl;
 pub mod kiro;
 pub mod opencode;
@@ -43,6 +45,8 @@ impl AdapterRegistry {
                 Arc::new(claude_code::ClaudeCodeAdapter),
                 Arc::new(opencode::OpenCodeAdapter),
                 Arc::new(kiro::KiroAdapter),
+                Arc::new(codex::CodexAdapter),
+                Arc::new(deepseek::DeepSeekAdapter),
             ],
         }
     }
