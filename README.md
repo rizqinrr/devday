@@ -34,7 +34,7 @@ devday sync [--dry-run]
 
 ## Common Flags
 
-- `--harness <name>` (`antigravity`, `claude-code`, `opencode`, `kiro`)
+- `--harness <name>` (`antigravity`, `claude-code`, `opencode`, `kiro`, `codex`, `deepseek`)
 - `--cost-mode <auto|calculate|display>`
 - `--by-model`
 - `--by-app`
