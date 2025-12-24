@@ -43,7 +43,10 @@ pub fn run_sync(payload: &PublicPayload, endpoint: Option<&str>, dry_run: bool) 
     print!("{}", preview_payload(payload, target));
 
     if dry_run {
-        println!("\n{}", serde_json::to_string_pretty(payload).unwrap_or_default());
+        println!(
+            "\n{}",
+            serde_json::to_string_pretty(payload).unwrap_or_default()
+        );
         println!("dry-run: nothing was uploaded.");
         return 0;
     }
