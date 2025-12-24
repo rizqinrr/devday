@@ -6,6 +6,7 @@ use crate::pricing::PricingEngine;
 use jiff::civil::Date;
 use jiff::tz::TimeZone;
 use rustc_hash::{FxHashMap, FxHashSet};
+use std::cmp::Reverse;
 use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, Copy)]
@@ -42,15 +43,15 @@ impl TimeRange {
     }
 
     pub fn contains(&self, date: Date) -> bool {
-        if let Some(s) = self.start {
-            if date < s {
-                return false;
-            }
+        if let Some(s) = self.start
+            && date < s
+        {
+            return false;
         }
-        if let Some(e) = self.end {
-            if date > e {
-                return false;
-            }
+        if let Some(e) = self.end
+            && date > e
+        {
+            return false;
         }
         true
     }
@@ -107,16 +108,28 @@ struct DayAcc {
     by_model: FxHashMap<String, BucketAcc>,
 }
 
-pub fn build_report(
-    label: &str,
-    events: Vec<UsageEvent>,
-    activity: Vec<ActivityBucket>,
-    range: TimeRange,
-    tz: &TimeZone,
-    pricing: &PricingEngine,
-    cost_mode: CostMode,
-    warnings_count: usize,
-) -> UsageReport {
+pub struct ReportRequest<'a> {
+    pub label: &'a str,
+    pub events: Vec<UsageEvent>,
+    pub activity: Vec<ActivityBucket>,
+    pub range: TimeRange,
+    pub tz: &'a TimeZone,
+    pub pricing: &'a PricingEngine,
+    pub cost_mode: CostMode,
+    pub warnings_count: usize,
+}
+
+pub fn build_report(req: ReportRequest<'_>) -> UsageReport {
+    let ReportRequest {
+        label,
+        events,
+        activity,
+        range,
+        tz,
+        pricing,
+        cost_mode,
+        warnings_count,
+    } = req;
     let deduped = deduplicate_events(events);
 
     let mut total = BucketAcc::default();
@@ -134,22 +147,31 @@ pub fn build_report(
         let h_name = ev.harness.as_str().to_string();
 
         total.add(ev, &cost);
-        total_harness.entry(h_name.clone()).or_default().add(ev, &cost);
-        total_model.entry(ev.model.clone()).or_default().add(ev, &cost);
+        total_harness
+            .entry(h_name.clone())
+            .or_default()
+            .add(ev, &cost);
+        total_model
+            .entry(ev.model.clone())
+            .or_default()
+            .add(ev, &cost);
 
         let day = days.entry(date).or_default();
         day.acc.add(ev, &cost);
         day.by_harness.entry(h_name).or_default().add(ev, &cost);
-        day.by_model.entry(ev.model.clone()).or_default().add(ev, &cost);
+        day.by_model
+            .entry(ev.model.clone())
+            .or_default()
+            .add(ev, &cost);
     }
 
     let mut activity_by_day: BTreeMap<String, Vec<ActivityBucket>> = BTreeMap::new();
     let mut total_apps: FxHashMap<String, u64> = FxHashMap::default();
     for bucket in activity {
-        if let Ok(date) = bucket.date.parse::<Date>() {
-            if !range.contains(date) {
-                continue;
-            }
+        if let Ok(date) = bucket.date.parse::<Date>()
+            && !range.contains(date)
+        {
+            continue;
         }
         *total_apps.entry(bucket.app_name.clone()).or_default() += bucket.duration_secs;
         activity_by_day
@@ -183,7 +205,7 @@ pub fn build_report(
             duration_secs,
         })
         .collect();
-    by_app.sort_by(|a, b| b.duration_secs.cmp(&a.duration_secs));
+    by_app.sort_by_key(|a| Reverse(a.duration_secs));
 
     UsageReport {
         label: label.to_string(),
@@ -230,16 +252,16 @@ pub fn build_wrapped(
         }
     }
 
-    let report = build_report(
-        &format!("wrapped {year}"),
-        deduped,
+    let report = build_report(ReportRequest {
+        label: &format!("wrapped {year}"),
+        events: deduped,
         activity,
         range,
         tz,
         pricing,
         cost_mode,
-        0,
-    );
+        warnings_count: 0,
+    });
 
     let (busiest_day, busiest_day_tokens) = report
         .daily
@@ -312,7 +334,7 @@ fn sorted_harness(map: FxHashMap<String, BucketAcc>) -> Vec<HarnessSummary> {
             costs: acc.costs,
         })
         .collect();
-    list.sort_by(|a, b| b.tokens.total().cmp(&a.tokens.total()));
+    list.sort_by_key(|a| Reverse(a.tokens.total()));
     list
 }
 
@@ -326,7 +348,7 @@ fn sorted_model(map: FxHashMap<String, BucketAcc>) -> Vec<ModelSummary> {
             costs: acc.costs,
         })
         .collect();
-    list.sort_by(|a, b| b.tokens.total().cmp(&a.tokens.total()));
+    list.sort_by_key(|a| Reverse(a.tokens.total()));
     list
 }
 
@@ -349,9 +371,7 @@ mod tests {
                 reasoning: 0,
             },
             native_cost: None,
-            session_id: None,
             request_id: req.map(str::to_string),
-            source_file: None,
         }
     }
 
@@ -362,19 +382,19 @@ mod tests {
         let events = vec![
             mk_event("2027-01-01T17:15:00Z", "claude-sonnet-4", Some("r1"), 500), // 2027-01-02 00:15 WIB
             mk_event("2027-01-01T17:15:00Z", "claude-sonnet-4", Some("r1"), 500), // duplicate
-            mk_event("2027-01-01T03:00:00Z", "claude-opus-4", Some("r2"), 800),   // 2027-01-01 10:00 WIB
+            mk_event("2027-01-01T03:00:00Z", "claude-opus-4", Some("r2"), 800), // 2027-01-01 10:00 WIB
         ];
 
-        let report = build_report(
-            "year 2027",
+        let report = build_report(ReportRequest {
+            label: "year 2027",
             events,
-            Vec::new(),
-            TimeRange::year(2027),
-            &tz,
-            &pricing,
-            CostMode::Auto,
-            0,
-        );
+            activity: Vec::new(),
+            range: TimeRange::year(2027),
+            tz: &tz,
+            pricing: &pricing,
+            cost_mode: CostMode::Auto,
+            warnings_count: 0,
+        });
         assert_eq!(report.events, 2);
         assert_eq!(report.daily.len(), 2);
         assert_eq!(report.daily[0].date, "2027-01-01");
