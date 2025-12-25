@@ -39,9 +39,9 @@ Dokumen ini memecah [PRD.md](../PRD.md) (v1.1) menjadi urutan task kerja yang ri
 ### Fase Lanjutan — Hardening, Driver Native Penuh, Ekosistem & Rilis `v0.1.0`
 | No | Status | File Task | Fokus Utama |
 |---|---|---|---|
-| 14 | Belum | [task-14-fmt-clippy-and-real-log-verification.md](task-14-fmt-clippy-and-real-log-verification.md) | Bersihkan warning `fmt`/`clippy`, verifikasi live scan log asli (`< 500 ms`), & pastikan CI GitHub hijau |
-| 15 | Belum | [task-15-mcp-stdio-integration-tests.md](task-15-mcp-stdio-integration-tests.md) | Test integrasi end-to-end proses `devday mcp` (`initialize`, `tools/list`, `tools/call`, audit `stdout`) |
-| 16 | Belum | [task-16-native-watcher-drivers-win-gnome-macos.md](task-16-native-watcher-drivers-win-gnome-macos.md) | Driver native Windows (`windows-sys`), Linux GNOME Wayland (D-Bus), macOS idle (`ioreg`), & `SIGINT`/`SIGTERM` flush |
+| 14 | Selesai | [task-14-fmt-clippy-and-real-log-verification.md](task-14-fmt-clippy-and-real-log-verification.md) | Bersihkan warning `fmt`/`clippy`, verifikasi live scan log asli (`< 500 ms`), & pastikan CI GitHub hijau |
+| 15 | Selesai | [task-15-mcp-stdio-integration-tests.md](task-15-mcp-stdio-integration-tests.md) | Test integrasi end-to-end proses `devday mcp` (`initialize`, `tools/list`, `tools/call`, audit `stdout`) |
+| 16 | Selesai | [task-16-native-watcher-drivers-win-gnome-macos.md](task-16-native-watcher-drivers-win-gnome-macos.md) | Driver native Windows (`windows-sys`), Linux GNOME Wayland (D-Bus), macOS idle (`ioreg`), & `SIGINT`/`SIGTERM` flush |
 | 17 | Belum | [task-17-activitywatch-rest-api-reader.md](task-17-activitywatch-rest-api-reader.md) | Reader local REST API ActivityWatch (`127.0.0.1:5600/api/0/buckets/`) dengan timeout 500 ms & Zero-PII |
 | 18 | Belum | [task-18-community-adapters-codex-gemini-cursor.md](task-18-community-adapters-codex-gemini-cursor.md) | Adapter lanjutan: Codex CLI (*cumulative delta* & *fork guard*), Gemini CLI, & Cursor + fixture tests |
 | 19 | Belum | [task-19-sync-init-and-http-client.md](task-19-sync-init-and-http-client.md) | `devday sync --init` (`@handle` + sync key `0600`) & HTTP `POST` client (`ureq` + `rustls`) |
