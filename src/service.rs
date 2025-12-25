@@ -82,12 +82,21 @@ impl DevdayService {
 
     pub fn load_activity(&self, range: TimeRange) -> Vec<ActivityBucket> {
         let mut rows = watcher::storage::query_activity_range(&self.paths.activity_db(), range);
-        if self.config.activitywatch.enabled
-            && let Some(aw_db) = &self.config.activitywatch.db_path
-        {
-            rows.extend(watcher::activitywatch::read_activitywatch_sqlite(
-                aw_db, range,
-            ));
+        if self.config.activitywatch.enabled {
+            let api_url = self
+                .config
+                .activitywatch
+                .url
+                .as_deref()
+                .unwrap_or("http://127.0.0.1:5600");
+            let api_rows = watcher::activitywatch::read_activitywatch_api(api_url, range, &self.tz);
+            if !api_rows.is_empty() {
+                rows.extend(api_rows);
+            } else if let Some(aw_db) = &self.config.activitywatch.db_path {
+                rows.extend(watcher::activitywatch::read_activitywatch_sqlite(
+                    aw_db, range, &self.tz,
+                ));
+            }
         }
         rows
     }
