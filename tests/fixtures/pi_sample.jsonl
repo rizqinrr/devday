@@ -1,0 +1,1 @@
+{"id":"pi-1","timestamp":"2027-01-01T09:00:00Z","message":{"role":"assistant","model":"claude-sonnet-4","usage":{"input":700,"output":200,"cacheRead":500,"cost":{"total":0.025}}}}
