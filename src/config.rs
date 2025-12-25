@@ -121,6 +121,10 @@ impl DevdayPaths {
     pub fn activity_db(&self) -> PathBuf {
         self.data_dir.join("activity.db")
     }
+
+    pub fn sync_file(&self) -> PathBuf {
+        self.config_dir.join("sync.toml")
+    }
 }
 
 impl AppConfig {
