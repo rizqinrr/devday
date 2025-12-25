@@ -10,6 +10,8 @@ pub mod windows;
 use crate::config::{AppConfig, DevdayPaths, resolve_timezone};
 use jiff::civil::Date;
 use std::collections::HashMap;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -125,12 +127,18 @@ pub fn run_watch_loop(
     let mut buffer = RamActivityBuffer::new(pulsetime_secs, idle_secs);
     let mut last_flush = Instant::now();
 
+    let running = Arc::new(AtomicBool::new(true));
+    let signal_flag = Arc::clone(&running);
+    let _ = ctrlc::set_handler(move || {
+        signal_flag.store(false, Ordering::SeqCst);
+    });
+
     eprintln!(
         "devday watch: polling every {poll_secs}s, pulsetime {pulsetime_secs}s, flushing every {flush_secs}s -> {}",
         db_path.display()
     );
 
-    loop {
+    while running.load(Ordering::SeqCst) {
         let now = jiff::Timestamp::now();
         let date = now.to_zoned(tz.clone()).date();
         let app = driver.active_app();
@@ -146,8 +154,21 @@ pub fn run_watch_loop(
             last_flush = Instant::now();
         }
 
-        thread::sleep(Duration::from_secs(poll_secs));
+        // Sleep in short slices so SIGINT/SIGTERM exits promptly.
+        let deadline = Instant::now() + Duration::from_secs(poll_secs);
+        while running.load(Ordering::SeqCst) && Instant::now() < deadline {
+            thread::sleep(Duration::from_millis(200));
+        }
     }
+
+    if !buffer.is_empty() {
+        let batch = buffer.take_buckets();
+        if let Err(err) = storage::flush_buckets(&conn, &batch, jiff::Timestamp::now().as_second())
+        {
+            eprintln!("devday watch: final flush error: {err}");
+        }
+    }
+    Ok(())
 }
 
 fn build_platform_drivers() -> (Box<dyn ActivityDriver>, Box<dyn IdleDetector>) {
