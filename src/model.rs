@@ -13,6 +13,10 @@ pub enum HarnessKind {
     Kiro,
     Codex,
     DeepSeek,
+    GeminiCli,
+    Copilot,
+    Pi,
+    Cursor,
     #[serde(untagged)]
     Custom(String),
 }
@@ -26,6 +30,10 @@ impl HarnessKind {
             HarnessKind::Kiro => "kiro",
             HarnessKind::Codex => "codex",
             HarnessKind::DeepSeek => "deepseek",
+            HarnessKind::GeminiCli => "gemini-cli",
+            HarnessKind::Copilot => "copilot",
+            HarnessKind::Pi => "pi",
+            HarnessKind::Cursor => "cursor",
             HarnessKind::Custom(name) => name.as_str(),
         }
     }
@@ -49,6 +57,10 @@ impl FromStr for HarnessKind {
             "kiro" => HarnessKind::Kiro,
             "codex" => HarnessKind::Codex,
             "deepseek" | "dsh" | "deepseek-harness" => HarnessKind::DeepSeek,
+            "gemini-cli" | "gemini" => HarnessKind::GeminiCli,
+            "copilot" | "github-copilot" => HarnessKind::Copilot,
+            "pi" | "pi-agent" => HarnessKind::Pi,
+            "cursor" => HarnessKind::Cursor,
             other => HarnessKind::Custom(other.to_string()),
         };
         Ok(kind)
