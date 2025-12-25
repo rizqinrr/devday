@@ -1,10 +1,14 @@
 pub mod antigravity;
 pub mod claude_code;
 pub mod codex;
+pub mod copilot;
+pub mod cursor;
 pub mod deepseek;
+pub mod gemini_cli;
 pub mod jsonl;
 pub mod kiro;
 pub mod opencode;
+pub mod pi;
 
 use crate::config::AppConfig;
 use crate::model::{HarnessKind, UsageEvent};
@@ -47,6 +51,10 @@ impl AdapterRegistry {
                 Arc::new(kiro::KiroAdapter),
                 Arc::new(codex::CodexAdapter),
                 Arc::new(deepseek::DeepSeekAdapter),
+                Arc::new(gemini_cli::GeminiCliAdapter),
+                Arc::new(copilot::CopilotAdapter),
+                Arc::new(pi::PiAdapter),
+                Arc::new(cursor::CursorAdapter),
             ],
         }
     }
