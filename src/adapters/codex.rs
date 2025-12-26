@@ -1,7 +1,7 @@
 use crate::adapters::jsonl::for_each_json_line;
 use crate::adapters::{AdapterParseResult, HarnessAdapter, ParseWarning, walk_files_matching};
 use crate::config::AppConfig;
-use crate::model::{HarnessKind, TokenCounts, UsageEvent};
+use crate::model::{CodeChurn, HarnessKind, TokenCounts, UsageEvent};
 use directories::BaseDirs;
 use std::path::{Path, PathBuf};
 
@@ -109,6 +109,7 @@ impl HarnessAdapter for CodexAdapter {
                         Some(format!("codex:{name}:{line_no}"))
                     });
 
+                let sess = path.file_stem().map(|s| s.to_string_lossy().into_owned());
                 out.events.push(UsageEvent {
                     harness: HarnessKind::Codex,
                     timestamp: ts,
@@ -116,6 +117,10 @@ impl HarnessAdapter for CodexAdapter {
                     tokens,
                     native_cost: None,
                     request_id: req_id,
+                    session_id: sess,
+                    tool_names: Vec::new(),
+                    code_churn: CodeChurn::default(),
+                    local_project: None,
                 });
             },
             |line, message| {
