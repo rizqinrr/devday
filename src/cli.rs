@@ -15,7 +15,7 @@ pub enum CostModeArg {
     about = "Read-only developer daily timeline for multi-harness AI usage and app activity"
 )]
 pub struct Cli {
-    /// Filter results to a single harness (antigravity, claude-code, opencode, kiro, codex, deepseek).
+    /// Filter results to a single harness (antigravity, claude-code, opencode, kiro, codex, deepseek, gemini-cli, copilot, pi, cursor).
     #[arg(long, global = true)]
     pub harness: Option<String>,
 
@@ -112,6 +112,12 @@ pub enum Commands {
     },
     /// Upload aggregate stats to the public web dashboard with preview and confirmation.
     Sync {
+        /// Initialize an anonymous local @handle and random sync key (saved with mode 0600 on Unix).
+        #[arg(long)]
+        init: bool,
+        /// Override target sync endpoint URL.
+        #[arg(long)]
+        endpoint: Option<String>,
         /// Print payload preview without sending any HTTP request.
         #[arg(long)]
         dry_run: bool,
