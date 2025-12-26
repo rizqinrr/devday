@@ -185,15 +185,20 @@ fn run() -> Result<(), DevdayError> {
                 out_path.display()
             );
         }
-        Some(Commands::Sync { dry_run }) => {
-            let payload = svc.public_payload(h, cli.verbose);
-            let code =
-                sync::client::run_sync(&payload, svc.config.sync.endpoint.as_deref(), dry_run);
-            if code != 0 {
-                return Err(DevdayError::Message(
-                    "sync endpoint is not configured yet".to_string(),
-                ));
+        Some(Commands::Sync {
+            init,
+            endpoint,
+            dry_run,
+        }) => {
+            if init {
+                sync::client::init_credentials(&svc.paths, endpoint.as_deref())
+                    .map_err(DevdayError::Message)?;
+                return Ok(());
             }
+            let payload = svc.public_payload(h, cli.verbose);
+            let target = endpoint.as_deref().or(svc.config.sync.endpoint.as_deref());
+            sync::client::run_sync(&svc.paths, payload, target, dry_run)
+                .map_err(DevdayError::Message)?;
         }
         Some(Commands::Mcp) => unreachable!(),
     }
