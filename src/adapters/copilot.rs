@@ -1,7 +1,7 @@
 use crate::adapters::jsonl::for_each_json_line;
 use crate::adapters::{AdapterParseResult, HarnessAdapter, ParseWarning, walk_files_matching};
 use crate::config::AppConfig;
-use crate::model::{HarnessKind, TokenCounts, UsageEvent};
+use crate::model::{CodeChurn, HarnessKind, TokenCounts, UsageEvent};
 use directories::BaseDirs;
 use std::path::{Path, PathBuf};
 
@@ -110,6 +110,10 @@ impl HarnessAdapter for CopilotAdapter {
                             .map(|s| format!("copilot:{}:{line_no}", s.to_string_lossy()))
                     });
 
+                let session_id = path
+                    .parent()
+                    .and_then(|p| p.file_name())
+                    .map(|s| s.to_string_lossy().into_owned());
                 out.events.push(UsageEvent {
                     harness: HarnessKind::Copilot,
                     timestamp: ts,
@@ -117,6 +121,10 @@ impl HarnessAdapter for CopilotAdapter {
                     tokens,
                     native_cost: None,
                     request_id: req_id,
+                    session_id,
+                    tool_names: Vec::new(),
+                    code_churn: CodeChurn::default(),
+                    local_project: None,
                 });
             },
             |line, message| {
