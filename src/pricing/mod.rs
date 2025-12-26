@@ -159,7 +159,7 @@ fn normalize_model_key(raw: &str) -> String {
 mod tests {
     use super::*;
     use crate::config::ModelPriceOverride;
-    use crate::model::{HarnessKind, NativeCost, TokenCounts};
+    use crate::model::{CodeChurn, HarnessKind, NativeCost, TokenCounts};
 
     fn sample_event(
         model: &str,
@@ -173,6 +173,10 @@ mod tests {
             tokens,
             native_cost,
             request_id: None,
+            session_id: None,
+            tool_names: Vec::new(),
+            code_churn: CodeChurn::default(),
+            local_project: None,
         }
     }
 
