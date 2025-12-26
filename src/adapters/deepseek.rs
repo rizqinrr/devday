@@ -1,7 +1,7 @@
 use crate::adapters::jsonl::for_each_json_line;
 use crate::adapters::{AdapterParseResult, HarnessAdapter, ParseWarning, walk_files_matching};
 use crate::config::AppConfig;
-use crate::model::{HarnessKind, TokenCounts, UsageEvent};
+use crate::model::{CodeChurn, HarnessKind, TokenCounts, UsageEvent};
 use directories::BaseDirs;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -193,7 +193,7 @@ fn extract_dsh_event(val: &serde_json::Value, path: &Path, line_no: usize) -> Op
         .map(str::to_string)
         .or_else(|| path.file_stem().map(|s| s.to_string_lossy().into_owned()));
 
-    let request_id = session_id.map(|id| {
+    let request_id = session_id.as_deref().map(|id| {
         if line_no == 0 {
             format!("dsh:{id}")
         } else {
@@ -208,6 +208,10 @@ fn extract_dsh_event(val: &serde_json::Value, path: &Path, line_no: usize) -> Op
         tokens,
         native_cost: None,
         request_id,
+        session_id,
+        tool_names: Vec::new(),
+        code_churn: CodeChurn::default(),
+        local_project: None,
     })
 }
 
