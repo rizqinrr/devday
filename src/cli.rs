@@ -31,6 +31,10 @@ pub struct Cli {
     #[arg(long, global = true)]
     pub by_app: bool,
 
+    /// Show daily rows even when range exceeds 31 days (default switches to monthly).
+    #[arg(long, global = true)]
+    pub daily: bool,
+
     /// Emit structured JSON output.
     #[arg(long, global = true)]
     pub json: bool,
