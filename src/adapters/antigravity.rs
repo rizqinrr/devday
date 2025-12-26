@@ -1,7 +1,7 @@
 use crate::adapters::jsonl::for_each_json_line;
 use crate::adapters::{AdapterParseResult, HarnessAdapter, ParseWarning};
 use crate::config::AppConfig;
-use crate::model::{HarnessKind, TokenCounts, UsageEvent};
+use crate::model::{CodeChurn, HarnessKind, TokenCounts, UsageEvent};
 use directories::BaseDirs;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -126,6 +126,22 @@ impl HarnessAdapter for AntigravityAdapter {
                     .and_then(|v| v.as_u64())
                     .map(|idx| format!("{}:{idx}", session_id.as_deref().unwrap_or("session")));
 
+                let tool_names: Vec<String> = val
+                    .get("tool_calls")
+                    .and_then(|v| v.as_array())
+                    .map(|arr| {
+                        arr.iter()
+                            .filter_map(|tc| {
+                                tc.get("name")
+                                    .or_else(|| tc.get("function").and_then(|f| f.get("name")))
+                                    .and_then(|v| v.as_str())
+                                    .filter(|s| !s.is_empty())
+                                    .map(str::to_string)
+                            })
+                            .collect()
+                    })
+                    .unwrap_or_default();
+
                 out.events.push(UsageEvent {
                     harness: HarnessKind::Antigravity,
                     timestamp: ts,
@@ -133,6 +149,10 @@ impl HarnessAdapter for AntigravityAdapter {
                     tokens,
                     native_cost: None,
                     request_id: step_id,
+                    session_id: session_id.clone(),
+                    tool_names,
+                    code_churn: CodeChurn::default(),
+                    local_project: None,
                 });
             },
             |line, message| {
