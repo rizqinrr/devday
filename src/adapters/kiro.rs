@@ -1,7 +1,7 @@
 use crate::adapters::jsonl::for_each_json_line;
 use crate::adapters::{AdapterParseResult, HarnessAdapter, ParseWarning, walk_files_matching};
 use crate::config::AppConfig;
-use crate::model::{HarnessKind, NativeCost, TokenCounts, UsageEvent};
+use crate::model::{CodeChurn, HarnessKind, NativeCost, TokenCounts, UsageEvent};
 use directories::BaseDirs;
 use std::path::{Path, PathBuf};
 
@@ -103,6 +103,8 @@ impl HarnessAdapter for KiroAdapter {
                     .map(str::to_string)
                     .or_else(|| session_id.as_deref().map(|s| format!("kiro:{s}:{line_no}")));
 
+                let tool_names = extract_kiro_used_tools(payload);
+
                 out.events.push(UsageEvent {
                     harness: HarnessKind::Kiro,
                     timestamp: ts,
@@ -110,6 +112,10 @@ impl HarnessAdapter for KiroAdapter {
                     tokens,
                     native_cost,
                     request_id: req_id,
+                    session_id: session_id.clone(),
+                    tool_names,
+                    code_churn: CodeChurn::default(),
+                    local_project: None,
                 });
             },
             |line, message| {
@@ -124,6 +130,28 @@ impl HarnessAdapter for KiroAdapter {
 
         out
     }
+}
+
+fn extract_kiro_used_tools(payload: Option<&serde_json::Value>) -> Vec<String> {
+    let Some(summaries) = payload
+        .and_then(|p| p.get("promptTurnSummaries"))
+        .and_then(|v| v.as_array())
+    else {
+        return Vec::new();
+    };
+    let mut tools = Vec::new();
+    for entry in summaries {
+        if let Some(arr) = entry.get("usedTools").and_then(|v| v.as_array()) {
+            for t in arr {
+                if let Some(name) = t.as_str()
+                    && !name.is_empty()
+                {
+                    tools.push(name.to_string());
+                }
+            }
+        }
+    }
+    tools
 }
 
 fn sum_prompt_turn_credits(payload: Option<&serde_json::Value>) -> Option<NativeCost> {
