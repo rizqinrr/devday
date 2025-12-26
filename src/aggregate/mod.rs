@@ -1,6 +1,6 @@
 use crate::model::{
-    ActivityBucket, CostMode, CostTotals, DailySummary, HarnessSummary, ModelSummary, TokenCounts,
-    UsageEvent, UsageReport, WrappedSummary,
+    ActivityBucket, CodeChurn, CostMode, CostTotals, DailySummary, HarnessSummary, ModelSummary,
+    ProjectSummary, TokenCounts, ToolSummary, UsageEvent, UsageReport, WrappedSummary,
 };
 use crate::pricing::PricingEngine;
 use jiff::civil::Date;
@@ -89,6 +89,7 @@ pub fn deduplicate_events(events: Vec<UsageEvent>) -> Vec<UsageEvent> {
 #[derive(Default)]
 struct BucketAcc {
     events: u64,
+    sessions: FxHashSet<String>,
     tokens: TokenCounts,
     costs: CostTotals,
 }
@@ -96,8 +97,20 @@ struct BucketAcc {
 impl BucketAcc {
     fn add(&mut self, ev: &UsageEvent, cost: &crate::model::EvaluatedCost) {
         self.events = self.events.saturating_add(1);
+        if let Some(sid) = ev.session_id.as_deref().filter(|s| !s.is_empty()) {
+            self.sessions
+                .insert(format!("{}:{sid}", ev.harness.as_str()));
+        }
         self.tokens += ev.tokens;
         self.costs.add_evaluated(cost);
+    }
+
+    fn session_count(&self) -> u64 {
+        if self.sessions.is_empty() && self.events > 0 {
+            1
+        } else {
+            self.sessions.len() as u64
+        }
     }
 }
 
@@ -119,6 +132,15 @@ pub struct ReportRequest<'a> {
     pub warnings_count: usize,
 }
 
+pub fn compute_cache_hit_ratio(tokens: &TokenCounts) -> f64 {
+    let denom = tokens.input.saturating_add(tokens.cache_read);
+    if denom == 0 {
+        0.0
+    } else {
+        tokens.cache_read as f64 / denom as f64
+    }
+}
+
 pub fn build_report(req: ReportRequest<'_>) -> UsageReport {
     let ReportRequest {
         label,
@@ -135,6 +157,10 @@ pub fn build_report(req: ReportRequest<'_>) -> UsageReport {
     let mut total = BucketAcc::default();
     let mut total_harness: FxHashMap<String, BucketAcc> = FxHashMap::default();
     let mut total_model: FxHashMap<String, BucketAcc> = FxHashMap::default();
+    let mut total_project: FxHashMap<String, BucketAcc> = FxHashMap::default();
+    let mut tool_counts: FxHashMap<String, u64> = FxHashMap::default();
+    let mut code_churn = CodeChurn::default();
+    let mut hourly_tokens = [0u64; 24];
     let mut days: BTreeMap<Date, DayAcc> = BTreeMap::new();
 
     for ev in &deduped {
@@ -143,6 +169,9 @@ pub fn build_report(req: ReportRequest<'_>) -> UsageReport {
         if !range.contains(date) {
             continue;
         }
+        let hour = zoned.hour().clamp(0, 23) as usize;
+        hourly_tokens[hour] = hourly_tokens[hour].saturating_add(ev.tokens.total());
+
         let cost = pricing.evaluate_event_cost(ev, cost_mode);
         let h_name = ev.harness.as_str().to_string();
 
@@ -155,6 +184,17 @@ pub fn build_report(req: ReportRequest<'_>) -> UsageReport {
             .entry(ev.model.clone())
             .or_default()
             .add(ev, &cost);
+        code_churn += ev.code_churn;
+
+        for tool in &ev.tool_names {
+            *tool_counts.entry(tool.clone()).or_default() += 1;
+        }
+        if let Some(proj) = ev.local_project.as_deref().filter(|s| !s.is_empty()) {
+            total_project
+                .entry(proj.to_string())
+                .or_default()
+                .add(ev, &cost);
+        }
 
         let day = days.entry(date).or_default();
         day.acc.add(ev, &cost);
@@ -207,17 +247,44 @@ pub fn build_report(req: ReportRequest<'_>) -> UsageReport {
         .collect();
     by_app.sort_by_key(|a| Reverse(a.duration_secs));
 
+    let mut top_tools: Vec<ToolSummary> = tool_counts
+        .into_iter()
+        .map(|(tool, calls)| ToolSummary { tool, calls })
+        .collect();
+    top_tools.sort_by_key(|t| Reverse(t.calls));
+    top_tools.truncate(15);
+
+    let mut by_project: Vec<ProjectSummary> = total_project
+        .into_iter()
+        .map(|(project, acc)| ProjectSummary {
+            project,
+            sessions: acc.session_count(),
+            events: acc.events,
+            tokens: acc.tokens,
+            costs: acc.costs,
+        })
+        .collect();
+    by_project.sort_by_key(|p| Reverse(p.tokens.total()));
+
+    let cache_hit_ratio = compute_cache_hit_ratio(&total.tokens);
+
     UsageReport {
         label: label.to_string(),
         timezone: tz.iana_name().unwrap_or("UTC").to_string(),
         cost_mode,
         start_date: range.start.map(|d| d.to_string()),
         end_date: range.end.map(|d| d.to_string()),
+        sessions: total.session_count(),
         events: total.events,
         tokens: total.tokens,
+        cache_hit_ratio,
+        code_churn,
+        hourly_tokens,
         costs: total.costs,
         by_harness: sorted_harness(total_harness),
         by_model: sorted_model(total_model),
+        top_tools,
+        by_project,
         daily,
         by_app,
         warnings_count,
@@ -235,19 +302,13 @@ pub fn build_wrapped(
     let range = TimeRange::year(year);
     let deduped = deduplicate_events(events);
 
-    let mut hour_tokens = [0u64; 24];
     let mut active_dates: Vec<Date> = Vec::new();
     let mut seen_dates: FxHashSet<Date> = FxHashSet::default();
 
     for ev in &deduped {
         let zoned = ev.timestamp.to_zoned(tz.clone());
         let date = zoned.date();
-        if !range.contains(date) {
-            continue;
-        }
-        let hour = zoned.hour().clamp(0, 23) as usize;
-        hour_tokens[hour] = hour_tokens[hour].saturating_add(ev.tokens.total());
-        if seen_dates.insert(date) {
+        if range.contains(date) && seen_dates.insert(date) {
             active_dates.push(date);
         }
     }
@@ -270,7 +331,8 @@ pub fn build_wrapped(
         .map(|d| (Some(d.date.clone()), d.tokens.total()))
         .unwrap_or((None, 0));
 
-    let peak_hour = hour_tokens
+    let peak_hour = report
+        .hourly_tokens
         .iter()
         .enumerate()
         .filter(|&(_, &v)| v > 0)
@@ -287,6 +349,7 @@ pub fn build_wrapped(
     WrappedSummary {
         year,
         timezone: report.timezone,
+        sessions: report.sessions,
         events: report.events,
         active_days: active_dates.len() as u32,
         longest_streak,
@@ -295,10 +358,13 @@ pub fn build_wrapped(
         peak_hour,
         favorite_harness,
         top_model,
+        cache_hit_ratio: report.cache_hit_ratio,
+        code_churn: report.code_churn,
         tokens: report.tokens,
         costs: report.costs,
         by_harness: report.by_harness,
         by_model: report.by_model,
+        top_tools: report.top_tools,
         top_apps,
     }
 }
@@ -329,6 +395,7 @@ fn sorted_harness(map: FxHashMap<String, BucketAcc>) -> Vec<HarnessSummary> {
         .into_iter()
         .map(|(harness, acc)| HarnessSummary {
             harness,
+            sessions: acc.session_count(),
             events: acc.events,
             tokens: acc.tokens,
             costs: acc.costs,
@@ -372,6 +439,10 @@ mod tests {
             },
             native_cost: None,
             request_id: req.map(str::to_string),
+            session_id: Some("sess-1".to_string()),
+            tool_names: vec!["read_file".to_string()],
+            code_churn: CodeChurn::default(),
+            local_project: Some("devday".to_string()),
         }
     }
 
@@ -380,9 +451,9 @@ mod tests {
         let tz = TimeZone::fixed(jiff::tz::Offset::from_seconds(7 * 3600).unwrap());
         let pricing = PricingEngine::load(&UserPricingConfig::default());
         let events = vec![
-            mk_event("2027-01-01T17:15:00Z", "claude-sonnet-4", Some("r1"), 500), // 2027-01-02 00:15 WIB
-            mk_event("2027-01-01T17:15:00Z", "claude-sonnet-4", Some("r1"), 500), // duplicate
-            mk_event("2027-01-01T03:00:00Z", "claude-opus-4", Some("r2"), 800), // 2027-01-01 10:00 WIB
+            mk_event("2027-01-01T17:15:00Z", "claude-sonnet-4", Some("r1"), 500),
+            mk_event("2027-01-01T17:15:00Z", "claude-sonnet-4", Some("r1"), 500),
+            mk_event("2027-01-01T03:00:00Z", "claude-opus-4", Some("r2"), 800),
         ];
 
         let report = build_report(ReportRequest {
@@ -396,6 +467,10 @@ mod tests {
             warnings_count: 0,
         });
         assert_eq!(report.events, 2);
+        assert_eq!(report.sessions, 1);
+        assert_eq!(report.top_tools[0].tool, "read_file");
+        assert_eq!(report.top_tools[0].calls, 2);
+        assert_eq!(report.by_project[0].project, "devday");
         assert_eq!(report.daily.len(), 2);
         assert_eq!(report.daily[0].date, "2027-01-01");
         assert_eq!(report.daily[1].date, "2027-01-02");
