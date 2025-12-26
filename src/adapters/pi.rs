@@ -1,7 +1,7 @@
 use crate::adapters::jsonl::for_each_json_line;
 use crate::adapters::{AdapterParseResult, HarnessAdapter, ParseWarning, walk_files_matching};
 use crate::config::AppConfig;
-use crate::model::{HarnessKind, NativeCost, TokenCounts, UsageEvent};
+use crate::model::{CodeChurn, HarnessKind, NativeCost, TokenCounts, UsageEvent};
 use directories::BaseDirs;
 use std::path::{Path, PathBuf};
 
@@ -112,6 +112,7 @@ impl HarnessAdapter for PiAdapter {
                             .map(|s| format!("pi:{}:{line_no}", s.to_string_lossy()))
                     });
 
+                let session_id = path.file_stem().map(|s| s.to_string_lossy().into_owned());
                 out.events.push(UsageEvent {
                     harness: HarnessKind::Pi,
                     timestamp: ts,
@@ -119,6 +120,10 @@ impl HarnessAdapter for PiAdapter {
                     tokens,
                     native_cost,
                     request_id: req_id,
+                    session_id,
+                    tool_names: Vec::new(),
+                    code_churn: CodeChurn::default(),
+                    local_project: None,
                 });
             },
             |line, message| {
