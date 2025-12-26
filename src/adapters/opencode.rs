@@ -1,6 +1,6 @@
-use crate::adapters::{AdapterParseResult, HarnessAdapter, ParseWarning};
+use crate::adapters::{AdapterParseResult, HarnessAdapter, ParseWarning, project_basename};
 use crate::config::AppConfig;
-use crate::model::{HarnessKind, NativeCost, TokenCounts, UsageEvent};
+use crate::model::{CodeChurn, HarnessKind, NativeCost, TokenCounts, UsageEvent};
 use directories::BaseDirs;
 use rusqlite::{Connection, OpenFlags};
 use std::path::{Path, PathBuf};
@@ -105,7 +105,11 @@ fn query_session_v2(conn: &Connection, out: &mut AdapterParseResult) -> rusqlite
             COALESCE(tokens_cache_read, 0),
             COALESCE(tokens_cache_write, 0),
             cost,
-            time_created
+            time_created,
+            directory,
+            COALESCE(summary_additions, 0),
+            COALESCE(summary_deletions, 0),
+            COALESCE(summary_files, 0)
         FROM session_v2
     ";
 
@@ -121,6 +125,10 @@ fn query_session_v2(conn: &Connection, out: &mut AdapterParseResult) -> rusqlite
             row.get::<_, i64>(6)?,
             row.get::<_, Option<f64>>(7)?,
             row.get::<_, i64>(8)?,
+            row.get::<_, Option<String>>(9)?,
+            row.get::<_, i64>(10)?,
+            row.get::<_, i64>(11)?,
+            row.get::<_, i64>(12)?,
         ))
     })?;
 
@@ -135,6 +143,10 @@ fn query_session_v2(conn: &Connection, out: &mut AdapterParseResult) -> rusqlite
             cache_write,
             cost,
             time_created,
+            directory,
+            additions,
+            deletions,
+            files,
         )) = row
         else {
             continue;
@@ -163,13 +175,23 @@ fn query_session_v2(conn: &Connection, out: &mut AdapterParseResult) -> rusqlite
             continue;
         };
 
+        let code_churn = CodeChurn {
+            additions: additions.max(0) as u64,
+            deletions: deletions.max(0) as u64,
+            files: files.max(0) as u64,
+        };
+
         out.events.push(UsageEvent {
             harness: HarnessKind::OpenCode,
             timestamp,
             model: parse_model_field(&model_raw),
             tokens,
             native_cost,
-            request_id: id,
+            request_id: id.clone(),
+            session_id: id,
+            tool_names: Vec::new(),
+            code_churn,
+            local_project: directory.as_deref().and_then(project_basename),
         });
     }
 
@@ -194,17 +216,23 @@ mod tests {
                 tokens_cache_read INTEGER,
                 tokens_cache_write INTEGER,
                 cost REAL,
-                time_created INTEGER
+                time_created INTEGER,
+                directory TEXT,
+                summary_additions INTEGER,
+                summary_deletions INTEGER,
+                summary_files INTEGER
             );
             INSERT INTO session_v2 VALUES (
                 's1',
                 '{\"id\":\"glm-5.3-flash-free\",\"providerID\":\"opencode\"}',
-                1000, 500, 200, 300, 50, 0.012, 1798761600000
+                1000, 500, 200, 300, 50, 0.012, 1798761600000,
+                '/home/user/devday', 120, 45, 4
             );
             INSERT INTO session_v2 VALUES (
                 's2',
                 'deepseek-chat',
-                400, 100, 0, 0, 0, 0.0, 1798761600000
+                400, 100, 0, 0, 0, 0.0, 1798761600000,
+                NULL, 0, 0, 0
             );
             ",
         )
