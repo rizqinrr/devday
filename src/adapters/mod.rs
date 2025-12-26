@@ -156,6 +156,19 @@ pub fn chunk_by_size(
     buckets.into_iter().filter(|b| !b.is_empty()).collect()
 }
 
+pub fn project_basename(raw_path: &str) -> Option<String> {
+    let trimmed = raw_path.trim().trim_end_matches(['/', '\\']);
+    if trimmed.is_empty() {
+        return None;
+    }
+    let name = trimmed.rsplit(['/', '\\']).next()?.trim();
+    if name.is_empty() {
+        None
+    } else {
+        Some(name.to_string())
+    }
+}
+
 pub fn walk_files_matching<F>(root: &Path, predicate: &F, out: &mut Vec<PathBuf>)
 where
     F: Fn(&Path) -> bool,
