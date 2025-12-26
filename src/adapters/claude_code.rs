@@ -1,7 +1,9 @@
 use crate::adapters::jsonl::for_each_json_line;
-use crate::adapters::{AdapterParseResult, HarnessAdapter, ParseWarning, walk_files_matching};
+use crate::adapters::{
+    AdapterParseResult, HarnessAdapter, ParseWarning, project_basename, walk_files_matching,
+};
 use crate::config::AppConfig;
-use crate::model::{HarnessKind, TokenCounts, UsageEvent};
+use crate::model::{CodeChurn, HarnessKind, TokenCounts, UsageEvent};
 use directories::BaseDirs;
 use std::path::{Path, PathBuf};
 
@@ -34,6 +36,7 @@ impl HarnessAdapter for ClaudeCodeAdapter {
 
     fn parse_path(&self, path: &Path) -> AdapterParseResult {
         let mut out = AdapterParseResult::default();
+        let session_id = path.file_stem().map(|s| s.to_string_lossy().into_owned());
 
         for_each_json_line(
             path,
@@ -91,6 +94,24 @@ impl HarnessAdapter for ClaudeCodeAdapter {
                     .and_then(|v| v.as_str())
                     .map(str::to_string);
 
+                let tool_names: Vec<String> = message
+                    .get("content")
+                    .and_then(|v| v.as_array())
+                    .map(|arr| {
+                        arr.iter()
+                            .filter(|b| b.get("type").and_then(|v| v.as_str()) == Some("tool_use"))
+                            .filter_map(|b| b.get("name").and_then(|v| v.as_str()))
+                            .filter(|s| !s.is_empty())
+                            .map(str::to_string)
+                            .collect()
+                    })
+                    .unwrap_or_default();
+
+                let local_project = val
+                    .get("cwd")
+                    .and_then(|v| v.as_str())
+                    .and_then(project_basename);
+
                 out.events.push(UsageEvent {
                     harness: HarnessKind::ClaudeCode,
                     timestamp: ts,
@@ -98,6 +119,10 @@ impl HarnessAdapter for ClaudeCodeAdapter {
                     tokens,
                     native_cost: None,
                     request_id,
+                    session_id: session_id.clone(),
+                    tool_names,
+                    code_churn: CodeChurn::default(),
+                    local_project,
                 });
             },
             |line, message| {
