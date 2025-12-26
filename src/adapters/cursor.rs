@@ -1,6 +1,6 @@
 use crate::adapters::{AdapterParseResult, HarnessAdapter, ParseWarning, walk_files_matching};
 use crate::config::AppConfig;
-use crate::model::{HarnessKind, TokenCounts, UsageEvent};
+use crate::model::{CodeChurn, HarnessKind, TokenCounts, UsageEvent};
 use directories::BaseDirs;
 use rusqlite::{Connection, OpenFlags};
 use std::path::{Path, PathBuf};
@@ -127,6 +127,10 @@ fn query_meta(
             .and_then(|p| p.file_name())
             .map(|s| format!("cursor:{}:{idx}", s.to_string_lossy()));
 
+        let session_id = path
+            .parent()
+            .and_then(|p| p.file_name())
+            .map(|s| s.to_string_lossy().into_owned());
         out.events.push(UsageEvent {
             harness: HarnessKind::Cursor,
             timestamp: ts,
@@ -134,6 +138,10 @@ fn query_meta(
             tokens,
             native_cost: None,
             request_id: req_id,
+            session_id,
+            tool_names: Vec::new(),
+            code_churn: CodeChurn::default(),
+            local_project: None,
         });
     }
     Ok(())
