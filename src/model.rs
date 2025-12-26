@@ -171,6 +171,27 @@ impl Default for EvaluatedCost {
     }
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CodeChurn {
+    pub additions: u64,
+    pub deletions: u64,
+    pub files: u64,
+}
+
+impl CodeChurn {
+    pub fn is_zero(&self) -> bool {
+        self.additions == 0 && self.deletions == 0 && self.files == 0
+    }
+}
+
+impl AddAssign for CodeChurn {
+    fn add_assign(&mut self, rhs: Self) {
+        self.additions = self.additions.saturating_add(rhs.additions);
+        self.deletions = self.deletions.saturating_add(rhs.deletions);
+        self.files = self.files.saturating_add(rhs.files);
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct UsageEvent {
     pub harness: HarnessKind,
@@ -179,6 +200,11 @@ pub struct UsageEvent {
     pub tokens: TokenCounts,
     pub native_cost: Option<NativeCost>,
     pub request_id: Option<String>,
+    pub session_id: Option<String>,
+    pub tool_names: Vec<String>,
+    pub code_churn: CodeChurn,
+    /// Local-only folder basename (e.g. "devday"). Never serialized to `PublicPayload`.
+    pub local_project: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -215,6 +241,7 @@ impl CostTotals {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct HarnessSummary {
     pub harness: String,
+    pub sessions: u64,
     pub events: u64,
     pub tokens: TokenCounts,
     pub costs: CostTotals,
@@ -223,6 +250,21 @@ pub struct HarnessSummary {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ModelSummary {
     pub model: String,
+    pub events: u64,
+    pub tokens: TokenCounts,
+    pub costs: CostTotals,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ToolSummary {
+    pub tool: String,
+    pub calls: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ProjectSummary {
+    pub project: String,
+    pub sessions: u64,
     pub events: u64,
     pub tokens: TokenCounts,
     pub costs: CostTotals,
@@ -253,11 +295,17 @@ pub struct UsageReport {
     pub cost_mode: CostMode,
     pub start_date: Option<String>,
     pub end_date: Option<String>,
+    pub sessions: u64,
     pub events: u64,
     pub tokens: TokenCounts,
+    pub cache_hit_ratio: f64,
+    pub code_churn: CodeChurn,
+    pub hourly_tokens: [u64; 24],
     pub costs: CostTotals,
     pub by_harness: Vec<HarnessSummary>,
     pub by_model: Vec<ModelSummary>,
+    pub top_tools: Vec<ToolSummary>,
+    pub by_project: Vec<ProjectSummary>,
     pub daily: Vec<DailySummary>,
     pub by_app: Vec<ActivityBucket>,
     pub warnings_count: usize,
@@ -267,6 +315,7 @@ pub struct UsageReport {
 pub struct WrappedSummary {
     pub year: i16,
     pub timezone: String,
+    pub sessions: u64,
     pub events: u64,
     pub active_days: u32,
     pub longest_streak: u32,
@@ -275,10 +324,13 @@ pub struct WrappedSummary {
     pub peak_hour: Option<u8>,
     pub favorite_harness: Option<String>,
     pub top_model: Option<String>,
+    pub cache_hit_ratio: f64,
+    pub code_churn: CodeChurn,
     pub tokens: TokenCounts,
     pub costs: CostTotals,
     pub by_harness: Vec<HarnessSummary>,
     pub by_model: Vec<ModelSummary>,
+    pub top_tools: Vec<ToolSummary>,
     pub top_apps: Vec<ActivityBucket>,
 }
 
