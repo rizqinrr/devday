@@ -70,7 +70,8 @@ pub fn write_public_json(path: &Path, payload: &PublicPayload) -> io::Result<()>
 mod tests {
     use super::*;
     use crate::model::{
-        ActivityBucket, CostMode, CostTotals, DailySummary, HarnessSummary, TokenCounts,
+        ActivityBucket, CodeChurn, CostMode, CostTotals, DailySummary, HarnessSummary,
+        ProjectSummary, TokenCounts,
     };
 
     #[test]
@@ -81,6 +82,7 @@ mod tests {
             cost_mode: CostMode::Auto,
             start_date: None,
             end_date: None,
+            sessions: 1,
             events: 1,
             tokens: TokenCounts {
                 input: 1000,
@@ -89,9 +91,20 @@ mod tests {
                 cache_write: 0,
                 reasoning: 0,
             },
+            cache_hit_ratio: 0.0,
+            code_churn: CodeChurn::default(),
+            hourly_tokens: [0; 24],
             costs: CostTotals::default(),
             by_harness: Vec::new(),
             by_model: Vec::new(),
+            top_tools: Vec::new(),
+            by_project: vec![ProjectSummary {
+                project: "secret-client-project".to_string(),
+                sessions: 1,
+                events: 1,
+                tokens: TokenCounts::default(),
+                costs: CostTotals::default(),
+            }],
             daily: vec![DailySummary {
                 date: "2027-01-01".to_string(),
                 events: 1,
@@ -99,6 +112,7 @@ mod tests {
                 costs: CostTotals::default(),
                 by_harness: vec![HarnessSummary {
                     harness: "claude-code".to_string(),
+                    sessions: 1,
                     events: 1,
                     tokens: TokenCounts {
                         input: 1000,
@@ -124,6 +138,7 @@ mod tests {
         let json = serde_json::to_string(&payload).unwrap();
         assert!(!json.contains("secret"));
         assert!(!json.contains("client-repo"));
+        assert!(!json.contains("secret-client-project"));
         assert!(json.contains("\"schema_version\":1"));
         assert!(json.contains("\"minutes\":60"));
     }
