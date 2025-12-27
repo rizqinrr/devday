@@ -65,7 +65,7 @@ fn run() -> Result<(), DevdayError> {
             );
             print!(
                 "{}",
-                render::cli::render_report(&report, cli.by_model, cli.by_app, cli.json)
+                render::cli::render_report(&report, cli.by_model, cli.by_app, cli.daily, cli.json)
             );
         }
         Some(Commands::Today { date: Some(raw) }) => {
@@ -78,7 +78,7 @@ fn run() -> Result<(), DevdayError> {
             );
             print!(
                 "{}",
-                render::cli::render_report(&report, cli.by_model, cli.by_app, cli.json)
+                render::cli::render_report(&report, cli.by_model, cli.by_app, cli.daily, cli.json)
             );
         }
         Some(Commands::Month { month }) => {
@@ -94,7 +94,7 @@ fn run() -> Result<(), DevdayError> {
             );
             print!(
                 "{}",
-                render::cli::render_report(&report, cli.by_model, cli.by_app, cli.json)
+                render::cli::render_report(&report, cli.by_model, cli.by_app, cli.daily, cli.json)
             );
         }
         Some(Commands::Year { year }) => {
@@ -102,14 +102,14 @@ fn run() -> Result<(), DevdayError> {
             let report = svc.report(&format!("year {y}"), TimeRange::year(y), h, cli.verbose);
             print!(
                 "{}",
-                render::cli::render_report(&report, cli.by_model, cli.by_app, cli.json)
+                render::cli::render_report(&report, cli.by_model, cli.by_app, cli.daily, cli.json)
             );
         }
         Some(Commands::All) => {
             let report = svc.report("all time", TimeRange::all(), h, cli.verbose);
             print!(
                 "{}",
-                render::cli::render_report(&report, cli.by_model, cli.by_app, cli.json)
+                render::cli::render_report(&report, cli.by_model, cli.by_app, cli.daily, cli.json)
             );
         }
         Some(Commands::Wrapped { year, html }) => {
