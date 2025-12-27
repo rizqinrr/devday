@@ -132,8 +132,17 @@ fn run() -> Result<(), DevdayError> {
                 print!("{}", render::cli::render_wrapped(&wrapped, cli.json));
             }
         }
-        Some(Commands::Dashboard { output, no_open }) => {
-            let payload = svc.dashboard_payload(h, cli.verbose);
+        Some(Commands::Dashboard {
+            output,
+            data,
+            no_open,
+        }) => {
+            let payload = match data {
+                Some(ref data_path) => {
+                    dashboard::load_dashboard_payload(data_path).map_err(DevdayError::Message)?
+                }
+                None => svc.dashboard_payload(h, cli.verbose),
+            };
             let out_path = output.unwrap_or_else(|| svc.paths.cache_dir.join("dashboard.html"));
             write_html_file(&out_path, &generate_dashboard_html(&payload)).map_err(|source| {
                 DevdayError::Io {
