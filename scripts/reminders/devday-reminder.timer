@@ -1,8 +1,8 @@
 [Unit]
-Description=Run devday reflection reminder every day at 23:00
+Description=Run devday reflection reminder every 24h at 00:00
 
 [Timer]
-OnCalendar=*-*-* 23:00:00
+OnCalendar=*-*-* 00:00:00
 Persistent=false
 
 [Install]
