@@ -1,4 +1,7 @@
 /target
+/ui/node_modules
+/ui/dist
+/ui/public/seed-data.json
 *.db
 *.db-wal
 *.db-shm
