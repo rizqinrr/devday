@@ -84,6 +84,9 @@ pub enum Commands {
         /// Output HTML file path.
         #[arg(long)]
         output: Option<PathBuf>,
+        /// Load a pre-built DashboardPayload JSON file instead of scanning local logs.
+        #[arg(long)]
+        data: Option<PathBuf>,
         /// Do not open the generated file automatically.
         #[arg(long)]
         no_open: bool,
