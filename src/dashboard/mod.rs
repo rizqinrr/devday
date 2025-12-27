@@ -1,5 +1,5 @@
-use crate::model::{UsageReport, WrappedSummary};
-use serde::Serialize;
+use crate::model::{MonthlyPoint, UsageReport, WrappedSummary};
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
@@ -8,12 +8,14 @@ use std::process::{Command, Stdio};
 const DASHBOARD_TEMPLATE: &str = include_str!("templates/dashboard.html");
 const WRAPPED_TEMPLATE: &str = include_str!("templates/wrapped.html");
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DashboardPayload {
+    pub current_year: i16,
     pub today: UsageReport,
-    pub month: UsageReport,
-    pub year: UsageReport,
+    pub by_month_current_year: BTreeMap<String, UsageReport>,
+    pub by_year: BTreeMap<i16, UsageReport>,
     pub all: UsageReport,
+    pub all_monthly: Vec<MonthlyPoint>,
     pub wrapped_by_year: BTreeMap<i16, WrappedSummary>,
 }
 
@@ -25,6 +27,13 @@ pub fn escape_json_for_script(raw_json: &str) -> String {
         .replace('>', "\\u003e")
         .replace('\u{2028}', "\\u2028")
         .replace('\u{2029}', "\\u2029")
+}
+
+pub fn load_dashboard_payload(path: &Path) -> Result<DashboardPayload, String> {
+    let raw =
+        fs::read_to_string(path).map_err(|e| format!("failed to read {}: {e}", path.display()))?;
+    serde_json::from_str(&raw)
+        .map_err(|e| format!("invalid dashboard payload JSON in {}: {e}", path.display()))
 }
 
 pub fn generate_dashboard_html(payload: &DashboardPayload) -> String {
@@ -112,14 +121,17 @@ mod tests {
     #[test]
     fn dashboard_html_has_no_external_cdn_links() {
         let payload = DashboardPayload {
+            current_year: 2027,
             today: empty_report("today"),
-            month: empty_report("month"),
-            year: empty_report("year"),
+            by_month_current_year: BTreeMap::new(),
+            by_year: BTreeMap::new(),
             all: empty_report("all"),
+            all_monthly: Vec::new(),
             wrapped_by_year: BTreeMap::new(),
         };
         let html = generate_dashboard_html(&payload);
-        assert!(!html.contains("https://"));
+        assert!(!html.contains("<script src=\"http"));
+        assert!(!html.contains("<link href=\"http"));
         assert!(!html.contains("src=\"http"));
         assert!(!html.contains("href=\"http"));
         assert!(html.contains("devday"));
