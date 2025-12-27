@@ -195,6 +195,35 @@ impl DevdayService {
                 })
             };
 
+        let all_report = mk(
+            "all time".to_string(),
+            TimeRange::all(),
+            events.clone(),
+            all_activity.clone(),
+        );
+
+        let mut years: std::collections::BTreeSet<i16> = std::collections::BTreeSet::new();
+        years.insert(today.year());
+        for d in &all_report.daily {
+            if let Some(y) = d.date.get(0..4).and_then(|s| s.parse::<i16>().ok()) {
+                years.insert(y);
+            }
+        }
+        let mut wrapped_by_year = std::collections::BTreeMap::new();
+        for y in years {
+            wrapped_by_year.insert(
+                y,
+                build_wrapped(
+                    y,
+                    events.clone(),
+                    all_activity.clone(),
+                    &self.tz,
+                    &self.pricing,
+                    self.cost_mode,
+                ),
+            );
+        }
+
         DashboardPayload {
             today: mk(
                 format!("today {today}"),
@@ -211,15 +240,11 @@ impl DevdayService {
             year: mk(
                 format!("year {}", today.year()),
                 TimeRange::year(today.year()),
-                events.clone(),
-                all_activity.clone(),
-            ),
-            all: mk(
-                "all time".to_string(),
-                TimeRange::all(),
                 events,
                 all_activity,
             ),
+            all: all_report,
+            wrapped_by_year,
         }
     }
 
