@@ -289,6 +289,15 @@ pub struct DailySummary {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MonthlyPoint {
+    pub month: String,
+    pub tokens: u64,
+    pub by_harness: std::collections::BTreeMap<String, u64>,
+    pub estimated_usd: f64,
+    pub native_credits: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct UsageReport {
     pub label: String,
     pub timezone: String,
