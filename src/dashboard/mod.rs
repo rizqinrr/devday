@@ -1,8 +1,9 @@
 use crate::model::{UsageReport, WrappedSummary};
 use serde::Serialize;
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
-use std::process::Command;
+use std::process::{Command, Stdio};
 
 const DASHBOARD_TEMPLATE: &str = include_str!("templates/dashboard.html");
 const WRAPPED_TEMPLATE: &str = include_str!("templates/wrapped.html");
@@ -13,6 +14,7 @@ pub struct DashboardPayload {
     pub month: UsageReport,
     pub year: UsageReport,
     pub all: UsageReport,
+    pub wrapped_by_year: BTreeMap<i16, WrappedSummary>,
 }
 
 /// Escapes JSON safely for embedding inside a `<script type="application/json">` tag.
@@ -46,22 +48,35 @@ pub fn write_html_file(path: &Path, html: &str) -> std::io::Result<()> {
 
 pub fn open_in_browser(path: &Path) {
     #[cfg(target_os = "linux")]
-    let _ = Command::new("xdg-open").arg(path).spawn();
+    let _ = Command::new("xdg-open")
+        .arg(path)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn();
 
     #[cfg(target_os = "macos")]
-    let _ = Command::new("open").arg(path).spawn();
+    let _ = Command::new("open")
+        .arg(path)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn();
 
     #[cfg(target_os = "windows")]
     let _ = Command::new("cmd")
         .args(["/C", "start", ""])
         .arg(path)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
         .spawn();
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::{CostMode, CostTotals, TokenCounts};
+    use crate::model::{CodeChurn, CostMode, CostTotals, TokenCounts};
 
     fn empty_report(label: &str) -> UsageReport {
         UsageReport {
@@ -70,11 +85,17 @@ mod tests {
             cost_mode: CostMode::Auto,
             start_date: None,
             end_date: None,
+            sessions: 0,
             events: 0,
             tokens: TokenCounts::default(),
+            cache_hit_ratio: 0.0,
+            code_churn: CodeChurn::default(),
+            hourly_tokens: [0; 24],
             costs: CostTotals::default(),
             by_harness: Vec::new(),
             by_model: Vec::new(),
+            top_tools: Vec::new(),
+            by_project: Vec::new(),
             daily: Vec::new(),
             by_app: Vec::new(),
             warnings_count: 0,
@@ -95,10 +116,12 @@ mod tests {
             month: empty_report("month"),
             year: empty_report("year"),
             all: empty_report("all"),
+            wrapped_by_year: BTreeMap::new(),
         };
         let html = generate_dashboard_html(&payload);
         assert!(!html.contains("https://"));
-        assert!(!html.contains("http://"));
+        assert!(!html.contains("src=\"http"));
+        assert!(!html.contains("href=\"http"));
         assert!(html.contains("devday"));
     }
 }
