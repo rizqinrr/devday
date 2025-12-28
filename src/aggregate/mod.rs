@@ -164,7 +164,7 @@ pub fn build_report(req: ReportRequest<'_>) -> UsageReport {
     let mut days: BTreeMap<Date, DayAcc> = BTreeMap::new();
 
     for ev in &deduped {
-        let zoned = ev.timestamp.to_zoned(tz.clone());
+        let zoned = ev.timestamp.to_zoned_datetime(tz.clone());
         let date = zoned.date();
         if !range.contains(date) {
             continue;
@@ -306,7 +306,7 @@ pub fn build_wrapped(
     let mut seen_dates: FxHashSet<Date> = FxHashSet::default();
 
     for ev in &deduped {
-        let zoned = ev.timestamp.to_zoned(tz.clone());
+        let zoned = ev.timestamp.to_zoned_datetime(tz.clone());
         let date = zoned.date();
         if range.contains(date) && seen_dates.insert(date) {
             active_dates.push(date);
