@@ -10,10 +10,10 @@ repository = "https://github.com/rizqinrr/devday"
 clap = { version = "4", features = ["derive"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-toml = "0.8"
+toml = "1"
 directories = "6"
-jiff = "0.2"
-rusqlite = { version = "0.32", features = ["bundled"] }
+jiff = "1"
+rusqlite = { version = "0.44", features = ["bundled"] }
 rustc-hash = "2"
 thiserror = "2"
 rmcp = { version = "3", default-features = false, features = ["base64", "macros", "server", "transport-io"] }
@@ -24,7 +24,7 @@ ureq = { version = "3", default-features = false, features = ["rustls", "json"] 
 getrandom = "0.4"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.59", features = [
+windows-sys = { version = "0.101", features = [
     "Win32_Foundation",
     "Win32_System_SystemInformation",
     "Win32_System_Threading",
