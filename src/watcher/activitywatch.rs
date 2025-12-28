@@ -90,7 +90,7 @@ fn collect_api_events(
         let Ok(ts) = ts_raw.parse::<jiff::Timestamp>() else {
             continue;
         };
-        let date = ts.to_zoned(tz.clone()).date();
+        let date = ts.to_zoned_datetime(tz.clone()).date();
         if !range.contains(date) {
             continue;
         }
@@ -138,7 +138,7 @@ fn read_from_conn(conn: &Connection, range: TimeRange, tz: &TimeZone) -> Vec<Act
         let Ok(ts) = ts_raw.parse::<jiff::Timestamp>() else {
             continue;
         };
-        let date = ts.to_zoned(tz.clone()).date();
+        let date = ts.to_zoned_datetime(tz.clone()).date();
         if !range.contains(date) {
             continue;
         }
