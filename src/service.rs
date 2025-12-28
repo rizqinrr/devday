@@ -42,7 +42,9 @@ impl DevdayService {
     }
 
     pub fn today(&self) -> Date {
-        jiff::Timestamp::now().to_zoned(self.tz.clone()).date()
+        jiff::Timestamp::now()
+            .to_zoned_datetime(self.tz.clone())
+            .date()
     }
 
     pub fn parse_date(raw: &str) -> Result<Date, DevdayError> {
