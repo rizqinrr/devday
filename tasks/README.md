@@ -50,7 +50,7 @@ Dokumen ini memecah [PRD.md](../PRD.md) (v1.1) menjadi urutan task kerja yang ri
 ### Dashboard v2 — shadcn/ui + Recharts, Multi-Range Picker & 10B+ Seed
 | No | Status | File Task | Fokus Utama |
 |---|---|---|---|
-| 21 | Belum | [task-21-dashboard-multi-range-payload.md](task-21-dashboard-multi-range-payload.md) | Perluas `DashboardPayload` (`by_month_current_year`, `by_year`, `all_monthly`) & flag `devday dashboard --data` |
-| 22 | Belum | [task-22-seed-generator-10b-frontier.md](task-22-seed-generator-10b-frontier.md) | Generator seed terisolasi `10B+` token model frontier (DeepSeek Pro/v4.1, GLM 5.2/5.3, Qwen, Fable, dll., tanpa label demo) |
-| 23 | Belum | [task-23-shadcn-recharts-ui-scaffold.md](task-23-shadcn-recharts-ui-scaffold.md) | Scaffold modular `ui/` (React + Vite + Tailwind + shadcn/ui ramping + Recharts, mudah di-maintain) |
-| 24 | Belum | [task-24-dashboard-views-charts-and-wrapped-studio.md](task-24-dashboard-views-charts-and-wrapped-studio.md) | View `Today`, `Month` (bulan tahun ini), `Year` (pilih tahun), `All` (line/bar bulanan dari awal), & `Wrapped` studio |
+| 21 | Selesai | [task-21-dashboard-multi-range-payload.md](task-21-dashboard-multi-range-payload.md) | Perluas `DashboardPayload` (`by_month_current_year`, `by_year`, `all_monthly`) & flag `devday dashboard --data` |
+| 22 | Selesai | [task-22-seed-generator-10b-frontier.md](task-22-seed-generator-10b-frontier.md) | Generator seed terisolasi `10B+` token model frontier (DeepSeek Pro/v4.1, GLM 5.2/5.3, Qwen, Fable, dll., tanpa label demo) |
+| 23 | Selesai | [task-23-shadcn-recharts-ui-scaffold.md](task-23-shadcn-recharts-ui-scaffold.md) | Scaffold modular `ui/` (React + Vite + Tailwind + shadcn/ui ramping + Recharts, mudah di-maintain) |
+| 24 | Selesai | [task-24-dashboard-views-charts-and-wrapped-studio.md](task-24-dashboard-views-charts-and-wrapped-studio.md) | View `Today`, `Month` (bulan tahun ini), `Year` (pilih tahun), `All` (line/bar bulanan dari awal), & `Wrapped` studio |
