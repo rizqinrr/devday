@@ -15,25 +15,12 @@ export function AnalyticsView({
   payload,
   selectedMonth,
   selectedYear,
-  onSelectMonth,
-  onSelectYear,
 }: {
   view: 'today' | 'month' | 'year' | 'all';
   payload: DashboardPayload;
   selectedMonth: string;
   selectedYear: string;
-  onSelectMonth: (ym: string) => void;
-  onSelectYear: (y: string) => void;
 }) {
-  const monthKeys = useMemo(
-    () => Object.keys(payload.by_month_current_year).sort().reverse(),
-    [payload.by_month_current_year],
-  );
-  const yearKeys = useMemo(
-    () => Object.keys(payload.by_year).sort().reverse(),
-    [payload.by_year],
-  );
-
   const report: UsageReport = useMemo(() => {
     if (view === 'today') return payload.today;
     if (view === 'month') {
@@ -53,7 +40,7 @@ export function AnalyticsView({
     if (view === 'all') {
       return {
         title: 'Monthly Usage (All Time)',
-        defaultMode: 'line',
+        defaultMode: 'bar',
         points: payload.all_monthly.map((m) => ({
           label: m.month,
           total: m.tokens,
@@ -109,45 +96,6 @@ export function AnalyticsView({
 
   return (
     <div className="space-y-4">
-      {(view === 'month' || view === 'year') && (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 shadow-[0_1px_2px_0_rgba(9,9,11,0.04)]">
-          {view === 'month' && (
-            <>
-              <span className="text-[12px] font-medium text-[var(--muted)]">
-                Month ({payload.current_year}):
-              </span>
-              <select
-                value={selectedMonth}
-                onChange={(e) => onSelectMonth(e.target.value)}
-                className="cursor-pointer rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 font-mono text-[12px]"
-              >
-                {monthKeys.map((ym) => (
-                  <option key={ym} value={ym}>
-                    {ym}
-                  </option>
-                ))}
-              </select>
-            </>
-          )}
-          {view === 'year' && (
-            <>
-              <span className="text-[12px] font-medium text-[var(--muted)]">Year:</span>
-              <select
-                value={selectedYear}
-                onChange={(e) => onSelectYear(e.target.value)}
-                className="cursor-pointer rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 font-mono text-[12px]"
-              >
-                {yearKeys.map((y) => (
-                  <option key={y} value={y}>
-                    {y}
-                  </option>
-                ))}
-              </select>
-            </>
-          )}
-        </div>
-      )}
-
       <KpiStrip report={report} />
 
       {view !== 'today' && (
