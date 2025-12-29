@@ -5,7 +5,7 @@ export function Card({ className, children }: { className?: string; children: Re
   return (
     <div
       className={cn(
-        'border border-[var(--border)] bg-[var(--surface)] p-4',
+        'rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[0_1px_2px_0_rgba(9,9,11,0.04)]',
         className,
       )}
     >
@@ -24,10 +24,8 @@ export function CardHeader({
   className?: string;
 }) {
   return (
-    <div className={cn('mb-3 flex flex-wrap items-center justify-between gap-2', className)}>
-      <h2 className="text-[11px] font-bold tracking-[0.08em] text-[var(--muted)] uppercase">
-        {title}
-      </h2>
+    <div className={cn('mb-3.5 flex flex-wrap items-center justify-between gap-2', className)}>
+      <h2 className="text-[12px] font-semibold tracking-[0.02em] text-[var(--ink)]">{title}</h2>
       {right}
     </div>
   );
@@ -43,7 +41,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        'inline-flex items-center border border-[var(--border)] bg-[var(--surface-muted)] px-2 py-0.5 font-mono text-[11px] text-[var(--muted)]',
+        'inline-flex items-center rounded-full border border-[var(--border)] bg-[var(--surface-muted)] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[var(--muted)]',
         className,
       )}
     >
@@ -68,10 +66,10 @@ export function Button({
       type="button"
       onClick={onClick}
       className={cn(
-        'cursor-pointer border px-3 py-1.5 text-[12px] font-medium transition-colors',
+        'cursor-pointer rounded-md border px-3 py-1.5 text-[12px] font-medium transition-colors',
         active
-          ? 'border-[var(--ink)] bg-[var(--ink)] text-white'
-          : 'border-[var(--border)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--ink)]',
+          ? 'border-[var(--ink)] bg-[var(--ink)] text-white shadow-[0_1px_2px_0_rgba(9,9,11,0.12)]'
+          : 'border-[var(--border)] bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--surface-muted)]',
         className,
       )}
     >
