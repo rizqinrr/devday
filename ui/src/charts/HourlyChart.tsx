@@ -45,12 +45,14 @@ export function HourlyChart({ hourly }: { hourly: number[] }) {
               labelFormatter={(lbl) => `${lbl}:00`}
               contentStyle={{
                 backgroundColor: '#ffffff',
-                border: '1px solid #111827',
+                border: '1px solid #e4e4e7',
+                borderRadius: 8,
+                boxShadow: '0 4px 12px rgba(9,9,11,0.08)',
                 fontSize: 12,
                 fontFamily: 'ui-monospace, monospace',
               }}
             />
-            <Bar dataKey="tokens" isAnimationActive={false}>
+            <Bar dataKey="tokens" radius={[3, 3, 0, 0]} isAnimationActive={false}>
               {data.map((entry) => (
                 <Cell
                   key={entry.hour}
