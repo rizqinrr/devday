@@ -27,7 +27,7 @@ export function DataTables({ report }: { report: UsageReport }) {
                     <tr key={h.harness} className="border-b border-[var(--border)] last:border-0">
                       <td className="py-2">
                         <span
-                          className="mr-2 inline-block h-2.5 w-2.5 align-middle"
+                          className="mr-2 inline-block h-2 w-2 rounded-full align-middle"
                           style={{ backgroundColor: harnessColor(h.harness, i) }}
                         />
                         {h.harness}
