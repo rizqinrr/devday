@@ -88,12 +88,12 @@ export function UsageTrendChart({
                 key={h}
                 type="button"
                 onClick={() => toggleHarness(h)}
-                className={`inline-flex cursor-pointer items-center gap-1.5 border border-[var(--border)] bg-[var(--surface)] px-2 py-1 font-mono text-[11px] transition-opacity ${
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-mono text-[11px] transition-opacity ${
                   isOff ? 'opacity-35' : 'opacity-100'
                 }`}
               >
                 <span
-                  className="inline-block h-2.5 w-2.5"
+                  className="inline-block h-2 w-2 rounded-full"
                   style={{ backgroundColor: harnessColor(h, i) }}
                 />
                 {h}
@@ -130,7 +130,9 @@ export function UsageTrendChart({
                   formatter={(value) => fmtTokens(Number(value))}
                   contentStyle={{
                     backgroundColor: '#ffffff',
-                    border: '1px solid #111827',
+                    border: '1px solid #e4e4e7',
+                    borderRadius: 8,
+                    boxShadow: '0 4px 12px rgba(9,9,11,0.08)',
                     fontSize: 12,
                     fontFamily: 'ui-monospace, monospace',
                   }}
@@ -141,6 +143,7 @@ export function UsageTrendChart({
                     dataKey={h}
                     stackId="tokens"
                     fill={harnessColor(h, i)}
+                    radius={i === activeHarnesses.length - 1 ? [4, 4, 0, 0] : [0, 0, 0, 0]}
                     isAnimationActive={false}
                   />
                 ))}
@@ -165,7 +168,9 @@ export function UsageTrendChart({
                   formatter={(value) => fmtTokens(Number(value))}
                   contentStyle={{
                     backgroundColor: '#ffffff',
-                    border: '1px solid #111827',
+                    border: '1px solid #e4e4e7',
+                    borderRadius: 8,
+                    boxShadow: '0 4px 12px rgba(9,9,11,0.08)',
                     fontSize: 12,
                     fontFamily: 'ui-monospace, monospace',
                   }}
