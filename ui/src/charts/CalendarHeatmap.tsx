@@ -1,8 +1,9 @@
+import { CalendarDays } from 'lucide-react';
 import { fmtTokens, tokenTotal } from '../lib/format';
 import type { DailySummary } from '../types/devday';
 import { Badge, Card, CardHeader } from '../components/ui/primitives';
 
-const LEVELS = ['#e5e7eb', '#bfdbfe', '#60a5fa', '#2563eb', '#1e3a8a'];
+const LEVELS = ['var(--surface-muted)', '#dbeafe', '#93c5fd', '#3b82f6', '#1d4ed8'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export function CalendarHeatmap({ daily }: { daily: DailySummary[] }) {
@@ -24,8 +25,8 @@ export function CalendarHeatmap({ daily }: { daily: DailySummary[] }) {
 
   const cell = 13;
   const gap = 3;
-  const padL = 32;
-  const padT = 18;
+  const padL = 6;
+  const padT = 6;
   let col = 0;
   let lastMonth = -1;
 
@@ -51,47 +52,55 @@ export function CalendarHeatmap({ daily }: { daily: DailySummary[] }) {
   }
 
   const W = padL + (col + 1) * (cell + gap) + 8;
-  const H = padT + 7 * (cell + gap) + 4;
+  const H = padT + 7 * (cell + gap) + 20;
 
   return (
     <Card>
-      <CardHeader title="Calendar Heatmap" right={<Badge>{daily.length} active days</Badge>} />
-      <div className="overflow-x-auto">
-        <svg className="block h-auto w-full min-w-[680px]" viewBox={`0 0 ${W} ${H}`}>
-          {monthLabels.map((m, i) => (
-            <text
-              key={`${m.text}-${i}`}
-              x={m.x}
-              y={12}
-              fill="#4b5563"
-              fontFamily="ui-monospace, monospace"
-              fontSize={11}
-            >
-              {m.text}
-            </text>
-          ))}
+      <CardHeader
+        title="Contribution Calendar (Last 1 Year)"
+        icon={<CalendarDays className="h-4 w-4" />}
+        right={<Badge>{daily.length} active days</Badge>}
+      />
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+        <div className="min-w-0 flex-1 overflow-x-auto">
+          <svg className="block h-auto w-full min-w-[680px]" viewBox={`0 0 ${W} ${H}`}>
+            {rects.map((r, i) => (
+              <rect key={i} x={r.x} y={r.y} width={cell} height={cell} rx={3} fill={r.fill}>
+                <title>{r.title}</title>
+              </rect>
+            ))}
+            {monthLabels.map((m, i) => (
+              <text
+                key={`${m.text}-${i}`}
+                x={m.x}
+                y={H - 4}
+                fill="var(--muted)"
+                fontFamily="ui-monospace, monospace"
+                fontSize={11}
+              >
+                {m.text}
+              </text>
+            ))}
+          </svg>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-3 self-end font-mono text-[11px] text-[var(--muted)] lg:flex-col lg:items-start lg:gap-1.5 lg:self-center">
           {[
-            [1, 'Mon'],
-            [3, 'Wed'],
-            [5, 'Fri'],
-          ].map(([row, lbl]) => (
-            <text
-              key={lbl as string}
-              x={0}
-              y={padT + (row as number) * (cell + gap) + 10}
-              fill="#4b5563"
-              fontFamily="ui-monospace, monospace"
-              fontSize={11}
-            >
-              {lbl}
-            </text>
+            { fill: LEVELS[0], label: '0' },
+            { fill: LEVELS[1], label: 'Low' },
+            { fill: LEVELS[2], label: 'Mid' },
+            { fill: LEVELS[3], label: 'High' },
+            { fill: LEVELS[4], label: 'Peak' },
+          ].map((item) => (
+            <div key={item.label} className="flex items-center gap-1.5">
+              <span
+                className="inline-block h-2.5 w-2.5 rounded-full border border-[var(--border)]"
+                style={{ backgroundColor: item.fill }}
+              />
+              <span>{item.label}</span>
+            </div>
           ))}
-          {rects.map((r, i) => (
-            <rect key={i} x={r.x} y={r.y} width={cell} height={cell} rx={2} fill={r.fill}>
-              <title>{r.title}</title>
-            </rect>
-          ))}
-        </svg>
+        </div>
       </div>
     </Card>
   );
