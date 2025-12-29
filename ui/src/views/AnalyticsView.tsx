@@ -110,7 +110,7 @@ export function AnalyticsView({
   return (
     <div className="space-y-4">
       {(view === 'month' || view === 'year') && (
-        <div className="flex flex-wrap items-center gap-2 border border-[var(--border)] bg-[var(--surface)] px-3 py-2">
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 shadow-[0_1px_2px_0_rgba(9,9,11,0.04)]">
           {view === 'month' && (
             <>
               <span className="text-[12px] font-medium text-[var(--muted)]">
@@ -119,7 +119,7 @@ export function AnalyticsView({
               <select
                 value={selectedMonth}
                 onChange={(e) => onSelectMonth(e.target.value)}
-                className="cursor-pointer border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-mono text-[12px]"
+                className="cursor-pointer rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 font-mono text-[12px]"
               >
                 {monthKeys.map((ym) => (
                   <option key={ym} value={ym}>
@@ -135,7 +135,7 @@ export function AnalyticsView({
               <select
                 value={selectedYear}
                 onChange={(e) => onSelectYear(e.target.value)}
-                className="cursor-pointer border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-mono text-[12px]"
+                className="cursor-pointer rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 font-mono text-[12px]"
               >
                 {yearKeys.map((y) => (
                   <option key={y} value={y}>
