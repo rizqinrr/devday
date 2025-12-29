@@ -5,7 +5,7 @@ export function Card({ className, children }: { className?: string; children: Re
   return (
     <div
       className={cn(
-        'rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[0_1px_2px_0_rgba(9,9,11,0.04)]',
+        'rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]',
         className,
       )}
     >
@@ -16,16 +16,21 @@ export function Card({ className, children }: { className?: string; children: Re
 
 export function CardHeader({
   title,
+  icon,
   right,
   className,
 }: {
   title: string;
+  icon?: ReactNode;
   right?: ReactNode;
   className?: string;
 }) {
   return (
-    <div className={cn('mb-3.5 flex flex-wrap items-center justify-between gap-2', className)}>
-      <h2 className="text-[12px] font-semibold tracking-[0.02em] text-[var(--ink)]">{title}</h2>
+    <div className={cn('mb-4 flex flex-wrap items-center justify-between gap-2', className)}>
+      <div className="flex items-center gap-2">
+        {icon && <span className="text-[var(--accent)]">{icon}</span>}
+        <h2 className="text-[13px] font-semibold tracking-[-0.01em] text-[var(--ink)]">{title}</h2>
+      </div>
       {right}
     </div>
   );
@@ -55,20 +60,23 @@ export function Button({
   active,
   onClick,
   className,
+  title,
 }: {
   children: ReactNode;
   active?: boolean;
   onClick?: () => void;
   className?: string;
+  title?: string;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
+      title={title}
       className={cn(
-        'cursor-pointer rounded-md border px-3 py-1.5 text-[12px] font-medium transition-colors',
+        'cursor-pointer rounded-lg border px-3 py-1.5 text-[12px] font-medium transition-colors',
         active
-          ? 'border-[var(--ink)] bg-[var(--ink)] text-white shadow-[0_1px_2px_0_rgba(9,9,11,0.12)]'
+          ? 'border-[var(--accent)] bg-[var(--accent)] text-white shadow-[0_1px_2px_rgba(37,99,235,0.28)]'
           : 'border-[var(--border)] bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--surface-muted)]',
         className,
       )}
