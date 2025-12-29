@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { BarChart3 } from 'lucide-react';
 import {
   Area,
   AreaChart,
@@ -11,7 +12,7 @@ import {
   YAxis,
 } from 'recharts';
 import { fmtTokens, harnessColor } from '../lib/format';
-import { Button, Card, CardHeader } from '../components/ui/primitives';
+import { Card } from '../components/ui/primitives';
 
 export interface TrendPoint {
   label: string;
@@ -65,74 +66,102 @@ export function UsageTrendChart({
 
   return (
     <Card>
-      <CardHeader
-        title={title}
-        right={
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Button active={mode === 'bar'} onClick={() => setMode('bar')}>
-              Stacked Bar
-            </Button>
-            <Button active={mode === 'line'} onClick={() => setMode('line')}>
-              Line / Area
-            </Button>
-          </div>
-        }
-      />
-
-      {harnesses.length > 0 && (
-        <div className="mb-3 flex flex-wrap gap-1.5">
-          {harnesses.map((h, i) => {
-            const isOff = disabled.has(h);
-            return (
-              <button
-                key={h}
-                type="button"
-                onClick={() => toggleHarness(h)}
-                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-mono text-[11px] transition-opacity ${
-                  isOff ? 'opacity-35' : 'opacity-100'
-                }`}
-              >
-                <span
-                  className="inline-block h-2 w-2 rounded-full"
-                  style={{ backgroundColor: harnessColor(h, i) }}
-                />
-                {h}
-              </button>
-            );
-          })}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <BarChart3 className="h-4 w-4 text-[var(--accent)]" />
+          <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-[var(--ink)]">{title}</h2>
         </div>
-      )}
+
+        <div className="flex flex-wrap items-center gap-2">
+          {harnesses.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {harnesses.map((h, i) => {
+                const isOff = disabled.has(h);
+                const color = harnessColor(h, i);
+                return (
+                  <button
+                    key={h}
+                    type="button"
+                    onClick={() => toggleHarness(h)}
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[11px] font-medium transition-all ${
+                      isOff
+                        ? 'border-[var(--border)] bg-[var(--surface-muted)] text-[var(--muted)] opacity-45'
+                        : i === 0
+                          ? 'border-[var(--accent)] bg-[var(--accent)] text-white shadow-[0_1px_2px_rgba(37,99,235,0.25)]'
+                          : 'border-[var(--border)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--accent)]'
+                    }`}
+                  >
+                    {i > 0 && (
+                      <span
+                        className="inline-block h-2 w-2 rounded-full"
+                        style={{ backgroundColor: color }}
+                      />
+                    )}
+                    {h}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="inline-flex rounded-full border border-[var(--border)] bg-[var(--surface-muted)] p-0.5">
+            <button
+              type="button"
+              onClick={() => setMode('bar')}
+              className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-medium transition-colors ${
+                mode === 'bar'
+                  ? 'bg-[var(--accent)] text-white'
+                  : 'text-[var(--muted)] hover:text-[var(--ink)]'
+              }`}
+            >
+              Bar
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode('line')}
+              className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-medium transition-colors ${
+                mode === 'line'
+                  ? 'bg-[var(--accent)] text-white'
+                  : 'text-[var(--muted)] hover:text-[var(--ink)]'
+              }`}
+            >
+              Area
+            </button>
+          </div>
+        </div>
+      </div>
 
       {chartData.length === 0 ? (
-        <div className="py-8 text-center text-[13px] text-[var(--muted)]">
+        <div className="py-10 text-center text-[13px] text-[var(--muted)]">
           No usage entries in this range.
         </div>
       ) : (
-        <div className="h-[260px] w-full">
+        <div className="h-[250px] w-full">
           <ResponsiveContainer width="100%" height="100%">
             {mode === 'bar' ? (
-              <BarChart data={chartData} margin={{ top: 6, right: 12, left: 4, bottom: 4 }}>
-                <CartesianGrid stroke="#e5e7eb" vertical={false} />
+              <BarChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 2 }}>
+                <CartesianGrid stroke="var(--grid)" vertical={false} />
                 <XAxis
                   dataKey="label"
-                  tick={{ fill: '#4b5563', fontSize: 11, fontFamily: 'ui-monospace, monospace' }}
-                  axisLine={{ stroke: '#d1d5db' }}
+                  tick={{ fill: 'var(--muted)', fontSize: 11, fontFamily: 'ui-monospace, monospace' }}
+                  axisLine={{ stroke: 'var(--border)' }}
                   tickLine={false}
                 />
                 <YAxis
                   tickFormatter={(v) => fmtTokens(Number(v))}
-                  tick={{ fill: '#4b5563', fontSize: 11, fontFamily: 'ui-monospace, monospace' }}
+                  tick={{ fill: 'var(--muted)', fontSize: 11, fontFamily: 'ui-monospace, monospace' }}
                   axisLine={false}
                   tickLine={false}
-                  width={56}
+                  width={54}
                 />
                 <Tooltip
                   formatter={(value) => fmtTokens(Number(value))}
                   contentStyle={{
-                    backgroundColor: '#ffffff',
-                    border: '1px solid #e4e4e7',
-                    borderRadius: 8,
-                    boxShadow: '0 4px 12px rgba(9,9,11,0.08)',
+                    backgroundColor: 'var(--surface)',
+                    color: 'var(--ink)',
+                    border: '1px solid var(--border)',
+                    borderRadius: 10,
+                    boxShadow: '0 8px 20px rgba(15,23,42,0.12)',
                     fontSize: 12,
                     fontFamily: 'ui-monospace, monospace',
                   }}
@@ -149,28 +178,35 @@ export function UsageTrendChart({
                 ))}
               </BarChart>
             ) : (
-              <AreaChart data={chartData} margin={{ top: 6, right: 12, left: 4, bottom: 4 }}>
-                <CartesianGrid stroke="#e5e7eb" vertical={false} />
+              <AreaChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 2 }}>
+                <defs>
+                  <linearGradient id="trendAreaFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="var(--accent)" stopOpacity={0.28} />
+                    <stop offset="100%" stopColor="var(--accent)" stopOpacity={0.02} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid stroke="var(--grid)" vertical={false} />
                 <XAxis
                   dataKey="label"
-                  tick={{ fill: '#4b5563', fontSize: 11, fontFamily: 'ui-monospace, monospace' }}
-                  axisLine={{ stroke: '#d1d5db' }}
+                  tick={{ fill: 'var(--muted)', fontSize: 11, fontFamily: 'ui-monospace, monospace' }}
+                  axisLine={{ stroke: 'var(--border)' }}
                   tickLine={false}
                 />
                 <YAxis
                   tickFormatter={(v) => fmtTokens(Number(v))}
-                  tick={{ fill: '#4b5563', fontSize: 11, fontFamily: 'ui-monospace, monospace' }}
+                  tick={{ fill: 'var(--muted)', fontSize: 11, fontFamily: 'ui-monospace, monospace' }}
                   axisLine={false}
                   tickLine={false}
-                  width={56}
+                  width={54}
                 />
                 <Tooltip
                   formatter={(value) => fmtTokens(Number(value))}
                   contentStyle={{
-                    backgroundColor: '#ffffff',
-                    border: '1px solid #e4e4e7',
-                    borderRadius: 8,
-                    boxShadow: '0 4px 12px rgba(9,9,11,0.08)',
+                    backgroundColor: 'var(--surface)',
+                    color: 'var(--ink)',
+                    border: '1px solid var(--border)',
+                    borderRadius: 10,
+                    boxShadow: '0 8px 20px rgba(15,23,42,0.12)',
                     fontSize: 12,
                     fontFamily: 'ui-monospace, monospace',
                   }}
@@ -178,10 +214,9 @@ export function UsageTrendChart({
                 <Area
                   type="monotone"
                   dataKey="total"
-                  stroke="#1d4ed8"
-                  strokeWidth={2}
-                  fill="#2563eb"
-                  fillOpacity={0.14}
+                  stroke="var(--accent)"
+                  strokeWidth={2.2}
+                  fill="url(#trendAreaFill)"
                   isAnimationActive={false}
                 />
               </AreaChart>
