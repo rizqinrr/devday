@@ -16,8 +16,8 @@ function buildSvg(w: WrappedSummary, ratio: Ratio): string {
   const [W, H] = ratio === 'mobile' ? [540, 960] : ratio === 'square' ? [720, 720] : [960, 540];
   const topTool = w.top_tools[0] ? `${w.top_tools[0].tool} (${w.top_tools[0].calls})` : '-';
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
-  <rect width="${W}" height="${H}" fill="#f3f4f6"/>
-  <rect x="28" y="28" width="${W - 56}" height="${H - 56}" fill="#ffffff" stroke="#111827" stroke-width="2"/>
+  <rect width="${W}" height="${H}" fill="#f4f4f5"/>
+  <rect x="28" y="28" width="${W - 56}" height="${H - 56}" rx="20" fill="#ffffff" stroke="#e4e4e7" stroke-width="2"/>
   <text x="56" y="76" fill="#c2410c" font-family="ui-monospace,monospace" font-size="14" font-weight="700">DEVDAY · YEAR IN REVIEW</text>
   <text x="56" y="136" fill="#111827" font-family="system-ui,sans-serif" font-size="60" font-weight="800">${escXml(String(w.year))}</text>
   <line x1="56" y1="164" x2="${W - 56}" y2="164" stroke="#d1d5db"/>
@@ -94,13 +94,13 @@ export function WrappedView({ payload }: { payload: DashboardPayload }) {
 
   return (
     <div>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 shadow-[0_1px_2px_0_rgba(9,9,11,0.04)]">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[12px] font-medium text-[var(--muted)]">Year:</span>
           <select
             value={year}
             onChange={(e) => setYear(e.target.value)}
-            className="cursor-pointer border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 font-mono text-[12px]"
+            className="cursor-pointer rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 font-mono text-[12px]"
           >
             {years.map((y) => (
               <option key={y} value={y}>
@@ -130,7 +130,7 @@ export function WrappedView({ payload }: { payload: DashboardPayload }) {
 
       <div className="flex justify-center py-2">
         <article
-          className={`flex flex-col justify-between border border-[var(--ink)] bg-[var(--surface)] p-7 shadow-[6px_6px_0_#d1d5db] ${sizeClass}`}
+          className={`flex flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-7 shadow-[0_8px_30px_rgba(9,9,11,0.06)] ${sizeClass}`}
         >
           <div>
             <div className="font-mono text-[11px] font-bold tracking-[0.1em] text-[#c2410c] uppercase">
@@ -183,7 +183,7 @@ export function WrappedView({ payload }: { payload: DashboardPayload }) {
                   >
                     <span>
                       <span
-                        className="mr-2 inline-block h-2 w-2"
+                        className="mr-2 inline-block h-2 w-2 rounded-full"
                         style={{ backgroundColor: harnessColor(h.harness, i) }}
                       />
                       {h.harness}
