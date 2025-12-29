@@ -140,7 +140,7 @@ pub fn run_watch_loop(
 
     while running.load(Ordering::SeqCst) {
         let now = jiff::Timestamp::now();
-        let date = now.to_zoned(tz.clone()).date();
+        let date = now.to_zoned_datetime(tz.clone()).date();
         let app = driver.active_app();
         let idle_now = idle.idle_seconds();
         let rolled = buffer.record(date, now.as_second(), app.as_deref(), idle_now);
