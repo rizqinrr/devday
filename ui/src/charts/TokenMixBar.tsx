@@ -19,7 +19,7 @@ export function TokenMixBar({ report }: { report: UsageReport }) {
         title="Token Composition"
         right={<Badge>cache hit {(report.cache_hit_ratio * 100).toFixed(1)}%</Badge>}
       />
-      <div className="flex h-4 w-full overflow-hidden bg-[var(--surface-muted)]">
+      <div className="flex h-3 w-full overflow-hidden rounded-full bg-[var(--surface-muted)]">
         {parts.map((p) => {
           const pct = (p.value / total) * 100;
           if (pct <= 0) return null;
@@ -35,7 +35,10 @@ export function TokenMixBar({ report }: { report: UsageReport }) {
       <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 font-mono text-[11px] text-[var(--muted)] sm:grid-cols-3">
         {parts.map((p) => (
           <div key={p.key} className="flex items-center gap-1.5 tabular-nums">
-            <span className="inline-block h-2.5 w-2.5 shrink-0" style={{ backgroundColor: p.color }} />
+            <span
+              className="inline-block h-2 w-2 shrink-0 rounded-full"
+              style={{ backgroundColor: p.color }}
+            />
             <span>
               {p.label}: <strong className="text-[var(--ink)]">{fmtTokens(p.value)}</strong> (
               {((p.value / total) * 100).toFixed(1)}%)
