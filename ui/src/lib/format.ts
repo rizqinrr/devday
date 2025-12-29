@@ -7,30 +7,30 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export const HARNESS_COLORS: Record<string, string> = {
-  antigravity: '#2563eb',
-  'claude-code': '#c2410c',
-  opencode: '#0f766e',
-  kiro: '#7e22ce',
-  codex: '#b45309',
-  deepseek: '#0369a1',
-  'gemini-cli': '#4f46e5',
-  copilot: '#475569',
-  pi: '#be123c',
-  cursor: '#334155',
+  antigravity: '#1d4ed8',
+  'claude-code': '#2563eb',
+  opencode: '#3b82f6',
+  deepseek: '#60a5fa',
+  codex: '#0284c7',
+  kiro: '#0ea5e9',
+  'gemini-cli': '#38bdf8',
+  copilot: '#6366f1',
+  pi: '#818cf8',
+  cursor: '#93c5fd',
 };
 
-const FALLBACK = ['#2563eb', '#c2410c', '#0f766e', '#7e22ce', '#b45309', '#475569'];
+const FALLBACK = ['#1d4ed8', '#2563eb', '#3b82f6', '#60a5fa', '#0284c7', '#38bdf8'];
 
 export function harnessColor(name: string, index = 0): string {
   return HARNESS_COLORS[name] ?? FALLBACK[index % FALLBACK.length];
 }
 
 export const TOKEN_COLORS = {
-  input: '#2563eb',
-  cache_read: '#0f766e',
-  cache_write: '#b45309',
-  output: '#c2410c',
-  reasoning: '#7e22ce',
+  input: '#1d4ed8',
+  output: '#3b82f6',
+  cache_read: '#60a5fa',
+  cache_write: '#93c5fd',
+  reasoning: '#0284c7',
 };
 
 export function tokenTotal(t: TokenCounts): number {
@@ -50,12 +50,52 @@ export function fmtTokens(n: number): string {
   return String(Math.round(n || 0));
 }
 
+export function fmtUsd(n: number): string {
+  return `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
 export function fmtCost(c: CostTotals): string {
   const parts: string[] = [];
-  if (c.has_native_usd) parts.push(`$${c.native_usd.toFixed(2)} native`);
-  if (c.has_native_credits) parts.push(`${c.native_credits.toFixed(2)} cr`);
-  if (c.has_estimated_usd) parts.push(`$${c.estimated_usd.toFixed(2)} est`);
+  if (c.has_native_usd) parts.push(`${fmtUsd(c.native_usd)} native`);
+  if (c.has_native_credits) parts.push(`${c.native_credits.toFixed(1)} cr`);
+  if (c.has_estimated_usd) parts.push(`${fmtUsd(c.estimated_usd)} est`);
   return parts.length > 0 ? parts.join(' · ') : '-';
+}
+
+export function fmtCostBreakdown(c: CostTotals): {
+  label: string;
+  primary: string;
+  sub: string;
+} {
+  if (c.has_estimated_usd) {
+    const extras: string[] = [];
+    if (c.has_native_usd) extras.push(`Native ${fmtUsd(c.native_usd)}`);
+    if (c.has_native_credits) extras.push(`${c.native_credits.toFixed(1)} cr`);
+    return {
+      label: 'Est. API Value',
+      primary: fmtUsd(c.estimated_usd),
+      sub: extras.length > 0 ? extras.join(' · ') : 'API pay-as-you-go equiv.',
+    };
+  }
+  if (c.has_native_usd) {
+    return {
+      label: 'Native Cost',
+      primary: fmtUsd(c.native_usd),
+      sub: c.has_native_credits ? `${c.native_credits.toFixed(1)} cr native` : 'reported by harness',
+    };
+  }
+  if (c.has_native_credits) {
+    return {
+      label: 'Native Credits',
+      primary: `${c.native_credits.toFixed(1)} cr`,
+      sub: 'reported by harness',
+    };
+  }
+  return {
+    label: 'Est. API Value',
+    primary: '$0.00',
+    sub: 'no priced usage',
+  };
 }
 
 export function fmtDuration(secs: number): string {
