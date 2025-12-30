@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>devday — Track all your AI coding harnesses</title>
+  <meta
+    name="description"
+    content="Antigravity, Claude Code, OpenCode, Codex, DeepSeek, Kiro, Gemini CLI, Cursor — in one local-first, zero-PII Rust CLI & dashboard."
+  />
+  <style>
+    :root {
+      --bg: #ffffff;
+      --bg-subtle: #f8fafc;
+      --ink: #09090b;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --blue: #2563eb;
+      --blue-dark: #1d4ed8;
+      --blue-soft: #eff6ff;
+      --dark: #09090b;
+      --dark-panel: #111318;
+      --dark-border: #27272a;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .font-mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Subtle architectural orbital lines in hero */
+    .hero-wrap {
+      position: relative;
+      overflow: hidden;
+      background: radial-gradient(62% 48% at 50% 0%, rgba(37, 99, 235, 0.08) 0%, rgba(255, 255, 255, 0) 100%);
+    }
+
+    .hero-wrap::before {
+      content: "";
+      position: absolute;
+      inset: -120px auto auto 50%;
+      transform: translateX(-50%);
+      width: 1200px;
+      height: 620px;
+      border-radius: 9999px;
+      border: 1px solid rgba(37, 99, 235, 0.12);
+      pointer-events: none;
+    }
+
+    /* Navbar */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      height: 64px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      text-decoration: none;
+      color: var(--ink);
+      font-weight: 800;
+      font-size: 19px;
+      letter-spacing: -0.03em;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+    }
+
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+      transition: color 150ms ease;
+    }
+
+    .nav-links a:hover { color: var(--ink); }
+
+    .gh-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      transition: border-color 150ms ease, background 150ms ease;
+    }
+
+    .gh-pill:hover {
+      border-color: var(--blue);
+      background: var(--blue-soft);
+    }
+
+    /* Hero */
+    .hero {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      padding: 68px 0 48px;
+    }
+
+    .hero h1 {
+      margin: 0 auto;
+      max-width: 780px;
+      font-size: clamp(38px, 6.2vw, 66px);
+      line-height: 1.04;
+      font-weight: 850;
+      letter-spacing: -0.04em;
+      color: var(--ink);
+    }
+
+    .hero h1 span {
+      display: block;
+      color: var(--blue);
+    }
+
+    .hero p {
+      margin: 20px auto 0;
+      max-width: 620px;
+      font-size: clamp(15px, 1.8vw, 18px);
+      color: var(--muted);
+    }
+
+    .cmd-box {
+      margin: 28px auto 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      max-width: 100%;
+      padding: 10px 14px 10px 18px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      font-size: 13.5px;
+    }
+
+    .cmd-box code {
+      color: var(--ink);
+      white-space: nowrap;
+      overflow-x: auto;
+    }
+
+    .cmd-box code .accent { color: var(--blue); font-weight: 600; }
+
+    .copy-btn {
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      transition: all 140ms ease;
+    }
+
+    .copy-btn:hover {
+      border-color: var(--blue);
+      color: var(--blue);
+    }
+
+    .cta-row {
+      margin-top: 22px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 22px;
+      border-radius: 999px;
+      background: var(--blue);
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.25);
+      transition: background 150ms ease, transform 150ms ease;
+    }
+
+    .btn-primary:hover {
+      background: var(--blue-dark);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 22px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 600;
+      transition: border-color 150ms ease, background 150ms ease;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--ink);
+      background: var(--bg-subtle);
+    }
+
+    /* Showcase: Browser + Floating Mobile */
+    .showcase-section {
+      padding: 20px 0 64px;
+    }
+
+    .showcase-stage {
+      position: relative;
+      max-width: 980px;
+      margin: 0 auto;
+      padding-right: 74px;
+    }
+
+    .browser-frame {
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.1);
+      overflow: hidden;
+    }
+
+    .browser-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--border);
+      background: #f8fafc;
+    }
+
+    .dots {
+      display: flex;
+      gap: 7px;
+    }
+
+    .dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 999px;
+    }
+
+    .url-bar {
+      padding: 4px 28px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .browser-body {
+      padding: 24px 26px 26px;
+      background: #f8fafc;
+    }
+
+    .dash-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .dash-top h2 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+    }
+
+    .dash-top p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .pill-select {
+      padding: 5px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .mini-kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .mini-kpi {
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      padding: 13px 14px;
+    }
+
+    .mini-kpi .k-val {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .mini-kpi .k-lbl {
+      margin-top: 2px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .mini-kpi .k-tag {
+      display: inline-block;
+      margin-bottom: 6px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--blue-soft);
+      color: var(--blue);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .chart-card {
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      padding: 16px 18px;
+    }
+
+    .chart-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .chart-legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .swatch {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+
+    /* Floating Phone Mockup */
+    .phone-frame {
+      position: absolute;
+      right: 0;
+      bottom: -24px;
+      width: 242px;
+      border-radius: 34px;
+      border: 6px solid #18181b;
+      background: #09090b;
+      color: #ffffff;
+      padding: 18px 16px 16px;
+      box-shadow: 0 28px 60px rgba(9, 9, 11, 0.34);
+      transform: rotate(3.5deg);
+    }
+
+    .phone-notch {
+      width: 72px;
+      height: 16px;
+      margin: 0 auto 14px;
+      border-radius: 999px;
+      background: #18181b;
+    }
+
+    .phone-eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #93c5fd;
+    }
+
+    .phone-title {
+      margin: 14px 0 6px;
+      font-size: 21px;
+      line-height: 1.15;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .phone-title span { color: #60a5fa; }
+
+    .phone-sub {
+      margin: 0;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    .phone-bars {
+      margin: 18px 0 14px;
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      align-items: end;
+      gap: 4px;
+      height: 58px;
+    }
+
+    .phone-bars i {
+      display: block;
+      border-radius: 3px 3px 0 0;
+      background: linear-gradient(180deg, #60a5fa 0%, #2563eb 100%);
+    }
+
+    .phone-btn {
+      display: block;
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid #27272a;
+      background: #18181b;
+      color: #f8fafc;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    /* 5-Column Feature Strip */
+    .features-section {
+      padding: 48px 0 56px;
+      border-top: 1px solid var(--border);
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      background: #ffffff;
+    }
+
+    .feature-cell {
+      padding: 24px 18px;
+      text-align: center;
+      border-right: 1px solid var(--border);
+    }
+
+    .feature-cell:last-child { border-right: 0; }
+
+    .feature-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--blue-soft);
+      color: var(--blue);
+      margin-bottom: 12px;
+    }
+
+    .feature-cell h3 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.3;
+      color: var(--ink);
+    }
+
+    .feature-cell p {
+      margin: 8px 0 0;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    /* Terminal Preview Card (Dark High-Contrast) */
+    .terminal-section {
+      padding: 8px 0 72px;
+    }
+
+    .terminal-card {
+      border-radius: 18px;
+      border: 1px solid var(--dark-border);
+      background: var(--dark);
+      color: #e2e8f0;
+      overflow: hidden;
+      box-shadow: 0 24px 56px rgba(9, 9, 11, 0.22);
+    }
+
+    .terminal-bar {
+      display: flex;
+      align-items: center;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--dark-border);
+      background: var(--dark-panel);
+    }
+
+    .terminal-body {
+      display: grid;
+      grid-template-columns: 1.35fr 0.9fr;
+      align-items: center;
+    }
+
+    .terminal-code {
+      padding: 26px 28px;
+      font-size: 13px;
+      line-height: 1.65;
+      border-right: 1px solid var(--dark-border);
+      overflow-x: auto;
+    }
+
+    .t-green { color: #4ade80; font-weight: 700; }
+    .t-blue { color: #60a5fa; font-weight: 700; }
+    .t-muted { color: #94a3b8; }
+
+    .terminal-brand {
+      padding: 32px 28px;
+      text-align: center;
+    }
+
+    .terminal-brand-logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 36px;
+      font-weight: 850;
+      letter-spacing: -0.04em;
+      color: #ffffff;
+    }
+
+    .terminal-brand p {
+      margin: 10px 0 0;
+      font-size: 14px;
+      color: #94a3b8;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 26px 0;
+      background: var(--bg-subtle);
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .footer-inner a {
+      color: var(--ink);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .footer-inner a:hover { color: var(--blue); }
+
+    @media (max-width: 960px) {
+      .showcase-stage { padding-right: 0; }
+      .phone-frame {
+        position: static;
+        transform: none;
+        margin: 20px auto 0;
+        width: 280px;
+      }
+      .mini-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .features-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .feature-cell { border-bottom: 1px solid var(--border); }
+      .terminal-body { grid-template-columns: 1fr; }
+      .terminal-code { border-right: 0; border-bottom: 1px solid var(--dark-border); }
+    }
+
+    @media (max-width: 640px) {
+      .nav-links { display: none; }
+      .features-grid { grid-template-columns: 1fr; }
+      .feature-cell { border-right: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav-inner">
+      <a href="#" class="brand">
+        <svg width="26" height="22" viewBox="0 0 24 20" fill="none" aria-hidden="true">
+          <path d="M8.5 2L3.5 18H7.2L12.2 2H8.5Z" fill="#2563eb" />
+          <path d="M16.5 2L11.5 18H15.2L20.2 2H16.5Z" fill="#2563eb" opacity="0.65" />
+        </svg>
+        devday
+      </a>
+
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="#features">Features</a>
+        <a href="#preview">Harnesses</a>
+        <a href="#wrapped">Wrapped</a>
+        <a href="#docs">Docs</a>
+      </nav>
+
+      <a
+        class="gh-pill"
+        href="https://github.com/rizqinrr/devday"
+        target="_blank"
+        rel="noreferrer"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 0.5C5.37 0.5 0 5.87 0 12.5c0 5.3 3.44 9.8 8.2 11.39.6.11.82-.26.82-.58 0-.29-.01-1.04-.02-2.04-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.33-1.76-1.33-1.76-1.09-.74.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.5.99.11-.78.42-1.3.76-1.6-2.66-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.62-5.49 5.92.43.37.82 1.1.82 2.22 0 1.6-.01 2.89-.01 3.29 0 .32.22.7.83.58C20.57 22.3 24 17.8 24 12.5 24 5.87 18.63 0.5 12 0.5z" />
+        </svg>
+        GitHub
+      </a>
+    </div>
+  </header>
+
+  <div class="hero-wrap">
+    <section class="container hero">
+      <h1>
+        Track all your
+        <span>AI coding harnesses</span>
+      </h1>
+      <p>
+        Antigravity, Claude Code, OpenCode, Codex, DeepSeek, Kiro, Gemini CLI, Cursor — in one
+        local-first, zero-PII Rust CLI &amp; offline dashboard.
+      </p>
+
+      <div class="cmd-box font-mono">
+        <code><span class="t-muted">&gt;_</span> cargo install --git <span class="accent">https://github.com/rizqinrr/devday</span></code>
+        <button type="button" class="copy-btn" id="copy-install">Copy</button>
+      </div>
+
+      <div class="cta-row">
+        <a
+          href="https://github.com/rizqinrr/devday"
+          target="_blank"
+          rel="noreferrer"
+          class="btn-primary"
+        >
+          View on GitHub →
+        </a>
+        <a href="#preview" class="btn-secondary">Live Preview →</a>
+      </div>
+    </section>
+
+    <section class="container showcase-section" id="preview">
+      <div class="showcase-stage">
+        <div class="browser-frame">
+          <div class="browser-bar">
+            <div class="dots">
+              <span class="dot" style="background:#ef4444"></span>
+              <span class="dot" style="background:#f59e0b"></span>
+              <span class="dot" style="background:#22c55e"></span>
+            </div>
+            <div class="url-bar font-mono">localhost · devday dashboard</div>
+            <span style="width:42px"></span>
+          </div>
+
+          <div class="browser-body">
+            <div class="dash-top">
+              <div>
+                <h2>Your AI Coding Journey</h2>
+                <p class="font-mono">Asia/Jakarta · Local-First · Zero-PII</p>
+              </div>
+              <span class="pill-select font-mono">All Time ⌄</span>
+            </div>
+
+            <div class="mini-kpis">
+              <div class="mini-kpi">
+                <span class="k-tag font-mono">TOKENS</span>
+                <div class="k-val font-mono">11.14B</div>
+                <div class="k-lbl">Across 10 harnesses</div>
+              </div>
+              <div class="mini-kpi">
+                <span class="k-tag font-mono">CACHE</span>
+                <div class="k-val font-mono">89.4%</div>
+                <div class="k-lbl">Cache hit efficiency</div>
+              </div>
+              <div class="mini-kpi">
+                <span class="k-tag font-mono">VALUE</span>
+                <div class="k-val font-mono">$5,777</div>
+                <div class="k-lbl">Est. API equivalent</div>
+              </div>
+              <div class="mini-kpi">
+                <span class="k-tag font-mono">SESSIONS</span>
+                <div class="k-val font-mono">4,210</div>
+                <div class="k-lbl">Read-only log scan</div>
+              </div>
+            </div>
+
+            <div class="chart-card">
+              <div class="chart-head">
+                <span>Harness Usage</span>
+                <div class="chart-legend font-mono">
+                  <span><i class="swatch" style="background:#1d4ed8"></i>antigravity</span>
+                  <span><i class="swatch" style="background:#2563eb"></i>claude-code</span>
+                  <span><i class="swatch" style="background:#3b82f6"></i>opencode</span>
+                  <span><i class="swatch" style="background:#60a5fa"></i>deepseek</span>
+                  <span><i class="swatch" style="background:#0284c7"></i>codex</span>
+                </div>
+              </div>
+              <svg viewBox="0 0 680 150" width="100%" height="150" role="img" aria-label="Monthly token usage chart">
+                <defs>
+                  <linearGradient id="lpArea" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#2563eb" stop-opacity="0.22" />
+                    <stop offset="100%" stop-color="#2563eb" stop-opacity="0.01" />
+                  </linearGradient>
+                </defs>
+                <line x1="0" y1="30" x2="680" y2="30" stroke="#e2e8f0" />
+                <line x1="0" y1="75" x2="680" y2="75" stroke="#e2e8f0" />
+                <line x1="0" y1="120" x2="680" y2="120" stroke="#e2e8f0" />
+                <path
+                  d="M0 112 C 60 108, 100 96, 150 92 C 210 88, 260 72, 320 76 C 380 80, 440 52, 500 44 C 560 36, 620 22, 680 16 L 680 128 L 0 128 Z"
+                  fill="url(#lpArea)"
+                />
+                <path
+                  d="M0 112 C 60 108, 100 96, 150 92 C 210 88, 260 72, 320 76 C 380 80, 440 52, 500 44 C 560 36, 620 22, 680 16"
+                  fill="none"
+                  stroke="#2563eb"
+                  stroke-width="2.6"
+                />
+                <path
+                  d="M0 122 C 80 118, 160 112, 240 104 C 330 96, 420 88, 520 74 C 590 66, 640 56, 680 50"
+                  fill="none"
+                  stroke="#60a5fa"
+                  stroke-width="2"
+                />
+                <g fill="#64748b" font-family="ui-monospace,monospace" font-size="11">
+                  <text x="4" y="144">Jan</text>
+                  <text x="114" y="144">Mar</text>
+                  <text x="228" y="144">May</text>
+                  <text x="342" y="144">Jul</text>
+                  <text x="456" y="144">Sep</text>
+                  <text x="570" y="144">Nov</text>
+                  <text x="652" y="144">Dec</text>
+                </g>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <aside class="phone-frame" id="wrapped" aria-label="devday Wrapped mobile preview">
+          <div class="phone-notch"></div>
+          <div class="phone-eyebrow font-mono">// devday Wrapped 2026</div>
+          <div class="phone-title">
+            You coded <span>3.42B tokens</span> this year.
+          </div>
+          <p class="phone-sub font-mono">312 active days · 42d streak · Night Owl</p>
+          <div class="phone-bars" aria-hidden="true">
+            <i style="height:28%"></i>
+            <i style="height:42%"></i>
+            <i style="height:36%"></i>
+            <i style="height:54%"></i>
+            <i style="height:68%"></i>
+            <i style="height:50%"></i>
+            <i style="height:72%"></i>
+            <i style="height:64%"></i>
+            <i style="height:82%"></i>
+            <i style="height:76%"></i>
+            <i style="height:92%"></i>
+            <i style="height:100%"></i>
+          </div>
+          <a
+            href="https://github.com/rizqinrr/devday#wrapped-studio"
+            target="_blank"
+            rel="noreferrer"
+            class="phone-btn"
+          >
+            8 Shareable Themes · SVG &amp; PNG
+          </a>
+        </aside>
+      </div>
+    </section>
+  </div>
+
+  <section class="container features-section" id="features">
+    <div class="features-grid">
+      <div class="feature-cell">
+        <div class="feature-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2L2 7l10 5 10-5-10-5z" />
+            <path d="M2 17l10 5 10-5" />
+            <path d="M2 12l10 5 10-5" />
+          </svg>
+        </div>
+        <h3>10+ AI Harnesses Supported</h3>
+        <p>Antigravity, Claude Code, OpenCode, Codex, DeepSeek, Kiro, Gemini CLI + more.</p>
+      </div>
+
+      <div class="feature-cell">
+        <div class="feature-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+          </svg>
+        </div>
+        <h3>100% Local-First &amp; Zero-PII</h3>
+        <p>Read-only log parsing. Never uploads prompts, paths, or secrets.</p>
+      </div>
+
+      <div class="feature-cell">
+        <div class="feature-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+          </svg>
+        </div>
+        <h3>Blazing fast Rust single binary</h3>
+        <p>Parallel log scanner processes 2B+ tokens in under 1 second.</p>
+      </div>
+
+      <div class="feature-cell">
+        <div class="feature-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="3" />
+            <path d="M3 9h18" />
+            <path d="M9 21V9" />
+          </svg>
+        </div>
+        <h3>Offline Dashboard &amp; Wrapped Studio</h3>
+        <p>Self-contained HTML charts with 8 distinct Wrapped card layouts.</p>
+      </div>
+
+      <div class="feature-cell">
+        <div class="feature-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 3v3m0 12v3M3 12h3m12 0h3m-3.6-6.4-2.1 2.1m-6.6 6.6-2.1 2.1m0-10.8 2.1 2.1m6.6 6.6 2.1 2.1" />
+          </svg>
+        </div>
+        <h3>Built-in MCP Server &amp; Reflection</h3>
+        <p>Expose daily stats to your AI agents via stdio MCP + Obsidian notes.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="container terminal-section" id="docs">
+    <div class="terminal-card">
+      <div class="terminal-bar">
+        <div class="dots">
+          <span class="dot" style="background:#ef4444"></span>
+          <span class="dot" style="background:#f59e0b"></span>
+          <span class="dot" style="background:#22c55e"></span>
+        </div>
+      </div>
+
+      <div class="terminal-body">
+        <pre class="terminal-code font-mono"><span class="t-green">$ devday --help</span>
+<span class="t-blue">devday 0.1.0</span>
+Read-only developer timeline across AI harnesses.
+
+<span class="t-muted">USAGE:</span>
+  devday [COMMAND]
+
+<span class="t-muted">COMMANDS:</span>
+  <span class="t-blue">stats</span>       Compact CLI breakdown (daily / monthly)
+  <span class="t-blue">dashboard</span>   Open offline HTML dashboard &amp; Wrapped Studio
+  <span class="t-blue">wrapped</span>     Generate year-in-review summary
+  <span class="t-blue">watch</span>       Track focused apps locally (zero-PII)
+  <span class="t-blue">mcp</span>         Start local MCP stdio server
+  <span class="t-blue">export</span>      Export strict Zero-PII JSON snapshot</pre>
+
+        <div class="terminal-brand">
+          <div class="terminal-brand-logo">
+            <svg width="38" height="32" viewBox="0 0 24 20" fill="none" aria-hidden="true">
+              <path d="M8.5 2L3.5 18H7.2L12.2 2H8.5Z" fill="#3b82f6" />
+              <path d="M16.5 2L11.5 18H15.2L20.2 2H16.5Z" fill="#60a5fa" />
+            </svg>
+            devday
+          </div>
+          <p>Build. Track. Celebrate.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="container footer-inner">
+      <span class="brand" style="font-size:16px">
+        <svg width="20" height="17" viewBox="0 0 24 20" fill="none" aria-hidden="true">
+          <path d="M8.5 2L3.5 18H7.2L12.2 2H8.5Z" fill="#2563eb" />
+          <path d="M16.5 2L11.5 18H15.2L20.2 2H16.5Z" fill="#2563eb" opacity="0.65" />
+        </svg>
+        devday
+      </span>
+      <span>
+        Licensed under
+        <a href="https://github.com/rizqinrr/devday/blob/main/LICENSE" target="_blank" rel="noreferrer">
+          PolyForm Noncommercial 1.0.0
+        </a>
+      </span>
+      <a href="https://github.com/rizqinrr/devday" target="_blank" rel="noreferrer">
+        github.com/rizqinrr/devday →
+      </a>
+    </div>
+  </footer>
+
+  <script>
+    const btn = document.getElementById('copy-install');
+    if (btn) {
+      btn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText('cargo install --git https://github.com/rizqinrr/devday');
+          btn.textContent = 'Copied!';
+          setTimeout(() => { btn.textContent = 'Copy'; }, 1600);
+        } catch {
+          btn.textContent = 'Copy';
+        }
+      });
+    }
+  </script>
+</body>
+</html>
