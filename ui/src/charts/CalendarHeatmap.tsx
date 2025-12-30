@@ -3,7 +3,7 @@ import { fmtTokens, tokenTotal } from '../lib/format';
 import type { DailySummary } from '../types/devday';
 import { Badge, Card, CardHeader } from '../components/ui/primitives';
 
-const LEVELS = ['var(--surface-muted)', '#dbeafe', '#93c5fd', '#3b82f6', '#1d4ed8'];
+const LEVELS = ['var(--surface-muted)', '#bbf7d0', '#4ade80', '#16a34a', '#166534'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export function CalendarHeatmap({ daily }: { daily: DailySummary[] }) {
@@ -58,7 +58,7 @@ export function CalendarHeatmap({ daily }: { daily: DailySummary[] }) {
     <Card>
       <CardHeader
         title="Contribution Calendar (Last 1 Year)"
-        icon={<CalendarDays className="h-4 w-4" />}
+        icon={<CalendarDays className="h-4 w-4 text-[#16a34a]" />}
         right={<Badge>{daily.length} active days</Badge>}
       />
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
