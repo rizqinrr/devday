@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Docs — devday</title>
+  <meta
+    name="description"
+    content="Documentation for devday: installation on Windows, Linux, and macOS, supported AI harnesses, CLI reference, Dashboard & Wrapped Studio, MCP server, and Zero-PII privacy model."
+  />
+  <style>
+    :root {
+      --bg: #ffffff;
+      --bg-subtle: #f8fafc;
+      --ink: #09090b;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --blue: #2563eb;
+      --blue-dark: #1d4ed8;
+      --blue-soft: #eff6ff;
+      --dark: #09090b;
+      --dark-panel: #111318;
+      --dark-border: #27272a;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      height: 64px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: baseline;
+      text-decoration: none;
+      color: var(--ink);
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-weight: 700;
+      font-size: 25px;
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+
+    .brand em {
+      font-style: normal;
+      color: var(--blue);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .nav-doc-link {
+      color: var(--blue);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .gh-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      transition: border-color 150ms ease, background 150ms ease;
+    }
+
+    .gh-pill:hover {
+      border-color: var(--blue);
+      background: var(--blue-soft);
+    }
+
+    .docs-layout {
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr);
+      gap: 44px;
+      padding: 40px 0 80px;
+      align-items: start;
+    }
+
+    .docs-nav {
+      position: sticky;
+      top: 88px;
+      border-right: 1px solid var(--border);
+      padding-right: 20px;
+    }
+
+    .docs-nav-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 0 0 12px;
+    }
+
+    .docs-nav a {
+      display: block;
+      padding: 6px 10px;
+      margin-bottom: 2px;
+      border-radius: 8px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 500;
+      transition: background 140ms ease, color 140ms ease;
+    }
+
+    .docs-nav a:hover {
+      background: var(--bg-subtle);
+      color: var(--blue);
+    }
+
+    .docs-content h1 {
+      margin: 0;
+      font-size: 36px;
+      font-weight: 850;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+    }
+
+    .docs-lead {
+      margin: 12px 0 0;
+      font-size: 16px;
+      color: var(--muted);
+      max-width: 680px;
+    }
+
+    .docs-section {
+      margin-top: 44px;
+      padding-top: 32px;
+      border-top: 1px solid var(--border);
+      scroll-margin-top: 84px;
+    }
+
+    .docs-section h2 {
+      margin: 0 0 12px;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .docs-section h3 {
+      margin: 22px 0 8px;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .docs-section p {
+      margin: 0 0 12px;
+      font-size: 14.5px;
+      color: var(--muted);
+    }
+
+    .docs-section ul {
+      margin: 0 0 14px;
+      padding-left: 20px;
+      font-size: 14.5px;
+      color: var(--muted);
+    }
+
+    .docs-section li { margin-bottom: 6px; }
+    .docs-section strong { color: var(--ink); }
+
+    code.inline {
+      padding: 2px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--ink);
+      font-size: 12.5px;
+    }
+
+    .os-tabs {
+      display: inline-flex;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      margin-bottom: 14px;
+    }
+
+    .os-tab {
+      cursor: pointer;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 14px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 140ms ease;
+    }
+
+    .os-tab.active {
+      background: #ffffff;
+      color: var(--blue);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .os-panel { display: none; }
+    .os-panel.active { display: block; }
+
+    .code-block {
+      position: relative;
+      margin: 12px 0 16px;
+      border-radius: 12px;
+      border: 1px solid var(--dark-border);
+      background: var(--dark);
+      color: #e2e8f0;
+      padding: 16px 18px;
+      overflow-x: auto;
+      font-size: 13px;
+      line-height: 1.65;
+    }
+
+    .code-block pre {
+      margin: 0;
+      white-space: pre;
+    }
+
+    .copy-mini {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      cursor: pointer;
+      border: 1px solid var(--dark-border);
+      background: var(--dark-panel);
+      color: #cbd5e1;
+      border-radius: 7px;
+      padding: 4px 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
+    .copy-mini:hover {
+      border-color: var(--blue);
+      color: #ffffff;
+    }
+
+    .callout {
+      margin: 16px 0;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 1px solid #bfdbfe;
+      background: var(--blue-soft);
+      color: #1e3a8a;
+      font-size: 13.5px;
+    }
+
+    .callout strong { color: #1e3a8a; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0 18px;
+      font-size: 13px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      background: var(--bg-subtle);
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 26px 0;
+      background: var(--bg-subtle);
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .footer-inner a {
+      color: var(--ink);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .footer-inner a:hover { color: var(--blue); }
+
+    @media (max-width: 860px) {
+      .docs-layout {
+        grid-template-columns: 1fr;
+        gap: 24px;
+      }
+      .docs-nav {
+        position: static;
+        border-right: 0;
+        border-bottom: 1px solid var(--border);
+        padding: 0 0 16px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .docs-nav-title { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav-inner">
+      <a href="../" class="brand">devday<em>.</em></a>
+
+      <div class="nav-actions">
+        <a class="nav-doc-link" href="./">Docs</a>
+        <a
+          class="gh-pill"
+          href="https://github.com/rizqinrr/devday"
+          target="_blank"
+          rel="noreferrer"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 0.5C5.37 0.5 0 5.87 0 12.5c0 5.3 3.44 9.8 8.2 11.39.6.11.82-.26.82-.58 0-.29-.01-1.04-.02-2.04-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.33-1.76-1.33-1.76-1.09-.74.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.5.99.11-.78.42-1.3.76-1.6-2.66-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.62-5.49 5.92.43.37.82 1.1.82 2.22 0 1.6-.01 2.89-.01 3.29 0 .32.22.7.83.58C20.57 22.3 24 17.8 24 12.5 24 5.87 18.63 0.5 12 0.5z" />
+          </svg>
+          GitHub
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container docs-layout">
+    <aside class="docs-nav" aria-label="Documentation sections">
+      <p class="docs-nav-title">Documentation</p>
+      <a href="#installation">Installation</a>
+      <a href="#quickstart">Quick Start</a>
+      <a href="#harnesses">Supported Harnesses</a>
+      <a href="#commands">CLI Commands</a>
+      <a href="#dashboard">Dashboard &amp; Wrapped</a>
+      <a href="#watcher">Activity Watcher</a>
+      <a href="#mcp">MCP &amp; Reflection</a>
+      <a href="#privacy">Privacy &amp; Zero-PII</a>
+      <a href="#config">Config &amp; Pricing</a>
+    </aside>
+
+    <article class="docs-content">
+      <h1>devday Documentation</h1>
+      <p class="docs-lead">
+        Cross-platform Rust CLI for tracking AI coding token usage, costs, focused apps, and
+        shareable year-in-review cards — strictly read-only, local-first, and zero-PII.
+      </p>
+
+      <section class="docs-section" id="installation">
+        <h2>Installation</h2>
+        <p>
+          <strong>devday</strong> compiles cleanly on <strong>Windows</strong>, <strong>Linux</strong>,
+          and <strong>macOS</strong> (verified on GitHub Actions CI for all three platforms).
+        </p>
+
+        <div class="os-tabs" role="tablist">
+          <button type="button" class="os-tab active" data-os="windows">Windows</button>
+          <button type="button" class="os-tab" data-os="linux">Linux</button>
+          <button type="button" class="os-tab" data-os="macos">macOS</button>
+        </div>
+
+        <div class="os-panel active" data-panel="windows">
+          <h3>Option 1 — Install via Cargo (PowerShell)</h3>
+          <p>
+            Install <a href="https://rustup.rs" target="_blank" rel="noreferrer">Rust (rustup)</a>
+            with the default MSVC toolchain, then run:
+          </p>
+          <div class="code-block font-mono">
+            <button type="button" class="copy-mini" data-copy="cargo install --git https://github.com/rizqinrr/devday">Copy</button>
+            <pre>cargo install --git https://github.com/rizqinrr/devday
+devday --help</pre>
+          </div>
+
+          <h3>Option 2 — Prebuilt Windows Binary (`.zip`)</h3>
+          <p>
+            When tagged releases are published, download
+            <code class="inline font-mono">devday-vX.Y.Z-x86_64-pc-windows-msvc.zip</code> from
+            <a href="https://github.com/rizqinrr/devday/releases" target="_blank" rel="noreferrer">GitHub Releases</a>,
+            extract <code class="inline font-mono">devday.exe</code>, and add its folder to your
+            Windows <code class="inline font-mono">PATH</code>.
+          </p>
+        </div>
+
+        <div class="os-panel" data-panel="linux">
+          <h3>Option 1 — Install via Cargo</h3>
+          <div class="code-block font-mono">
+            <button type="button" class="copy-mini" data-copy="cargo install --git https://github.com/rizqinrr/devday">Copy</button>
+            <pre>cargo install --git https://github.com/rizqinrr/devday
+devday --help</pre>
+          </div>
+
+          <h3>Option 2 — Prebuilt Linux Binary (`.tar.gz`)</h3>
+          <p>
+            Download <code class="inline font-mono">devday-vX.Y.Z-x86_64-unknown-linux-gnu.tar.gz</code>
+            from <a href="https://github.com/rizqinrr/devday/releases" target="_blank" rel="noreferrer">GitHub Releases</a>
+            and move <code class="inline font-mono">devday</code> into <code class="inline font-mono">~/.local/bin</code>.
+          </p>
+        </div>
+
+        <div class="os-panel" data-panel="macos">
+          <h3>Option 1 — Install via Cargo</h3>
+          <div class="code-block font-mono">
+            <button type="button" class="copy-mini" data-copy="cargo install --git https://github.com/rizqinrr/devday">Copy</button>
+            <pre>cargo install --git https://github.com/rizqinrr/devday
+devday --help</pre>
+          </div>
+
+          <h3>Option 2 — Prebuilt macOS Binary (Apple Silicon / Intel)</h3>
+          <p>
+            Download <code class="inline font-mono">devday-vX.Y.Z-aarch64-apple-darwin.tar.gz</code>
+            (Apple Silicon) or <code class="inline font-mono">x86_64-apple-darwin.tar.gz</code>
+            (Intel) from <a href="https://github.com/rizqinrr/devday/releases" target="_blank" rel="noreferrer">GitHub Releases</a>.
+          </p>
+        </div>
+      </section>
+
+      <section class="docs-section" id="quickstart">
+        <h2>Quick Start</h2>
+        <p>No setup or API keys are required. devday auto-discovers your local harness logs read-only:</p>
+        <div class="code-block font-mono">
+          <button type="button" class="copy-mini" data-copy="devday&#10;devday dashboard&#10;devday wrapped 2026">Copy</button>
+          <pre># Compact summary in your terminal
+devday
+
+# Open the offline HTML dashboard + Wrapped Studio
+devday dashboard
+
+# View yearly summary in terminal
+devday wrapped 2026</pre>
+        </div>
+      </section>
+
+      <section class="docs-section" id="harnesses">
+        <h2>Supported AI Harnesses</h2>
+        <p>All adapters open local files in <strong>strictly read-only</strong> mode and never modify your tool databases.</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Harness</th>
+              <th>Default Log Location</th>
+              <th>Tracked Metrics</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Antigravity</strong></td>
+              <td><code class="inline font-mono">~/.gemini/antigravity/brain/**</code></td>
+              <td>Tokens, cache, models, tool calls</td>
+            </tr>
+            <tr>
+              <td><strong>Claude Code</strong></td>
+              <td><code class="inline font-mono">~/.claude/projects/**/*.jsonl</code></td>
+              <td>Tokens, cache, models, tool_use, local project</td>
+            </tr>
+            <tr>
+              <td><strong>OpenCode</strong></td>
+              <td><code class="inline font-mono">~/.local/share/opencode/opencode.db</code></td>
+              <td>Tokens, native USD cost, models, code churn</td>
+            </tr>
+            <tr>
+              <td><strong>Kiro</strong></td>
+              <td><code class="inline font-mono">~/.kiro/sessions/**/messages.jsonl</code></td>
+              <td>Native credits, used tools, sessions</td>
+            </tr>
+            <tr>
+              <td><strong>Codex CLI</strong></td>
+              <td><code class="inline font-mono">~/.codex/sessions/**/*.jsonl</code></td>
+              <td>Cumulative token deltas, cache, models</td>
+            </tr>
+            <tr>
+              <td><strong>DeepSeek Harness</strong></td>
+              <td><code class="inline font-mono">~/.deepseek/storages/session_projcache/**</code></td>
+              <td>Uncached/output/cache tokens, sessions</td>
+            </tr>
+            <tr>
+              <td><strong>Gemini CLI</strong></td>
+              <td><code class="inline font-mono">~/.gemini/tmp/*/chats/session-*.json</code></td>
+              <td>Tokens, cache, models</td>
+            </tr>
+            <tr>
+              <td><strong>GitHub Copilot / Pi / Cursor</strong></td>
+              <td>Standard local config/cache paths</td>
+              <td>Tokens, models, sessions (read-only)</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="docs-section" id="commands">
+        <h2>CLI Commands</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Command</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code class="inline font-mono">devday stats</code></td>
+              <td>Terminal breakdown. Automatically groups ranges &gt; 31 days by month (use <code class="inline font-mono">--daily</code> to override).</td>
+            </tr>
+            <tr>
+              <td><code class="inline font-mono">devday dashboard</code></td>
+              <td>Generates a self-contained offline HTML dashboard + Wrapped Studio and opens your browser.</td>
+            </tr>
+            <tr>
+              <td><code class="inline font-mono">devday wrapped &lt;year&gt;</code></td>
+              <td>Year-in-review summary for the given year.</td>
+            </tr>
+            <tr>
+              <td><code class="inline font-mono">devday watch</code></td>
+              <td>Tracks focused application names locally (RAM-buffered, AFK-aware, no window titles).</td>
+            </tr>
+            <tr>
+              <td><code class="inline font-mono">devday reflect</code></td>
+              <td>Saves an optional daily reflection to local Markdown (and mirrors to Obsidian if configured).</td>
+            </tr>
+            <tr>
+              <td><code class="inline font-mono">devday mcp</code></td>
+              <td>Starts the local stdio MCP server exposing <code class="inline font-mono">get_daily_summary</code>, <code class="inline font-mono">get_usage_stats</code>, and <code class="inline font-mono">save_daily_reflection</code>.</td>
+            </tr>
+            <tr>
+              <td><code class="inline font-mono">devday export</code></td>
+              <td>Outputs a strict Zero-PII JSON snapshot safe for sharing.</td>
+            </tr>
+            <tr>
+              <td><code class="inline font-mono">devday sync</code></td>
+              <td>Interactive opt-in sync to a public profile server (always previews payload and asks <code class="inline font-mono">[y/N]</code>).</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="docs-section" id="dashboard">
+        <h2>Dashboard &amp; Wrapped Studio</h2>
+        <p>
+          Run <code class="inline font-mono">devday dashboard</code> to open the offline web UI with
+          <strong>Today</strong>, <strong>Month</strong>, <strong>Year</strong>, <strong>All</strong>,
+          and <strong>Wrapped</strong> views, plus Light/Dark mode.
+        </p>
+        <div class="callout">
+          <strong>Understanding Cost / Credits:</strong> devday never mixes billing units.
+          <strong>Est. API Value</strong> shows what your tokens would cost at pay-as-you-go API rates
+          (useful for subscription plans), while <strong>Native USD</strong> and <strong>Credits (cr)</strong>
+          report exact values logged by harnesses like OpenCode and Kiro.
+        </div>
+        <p>
+          Inside <strong>Wrapped Studio</strong>, switch between <strong>8 distinct card layouts</strong>
+          (Pop Collage, Dev Receipt, Boarding Pass, Collector Card, Terminal, Obsidian Bento, Swiss Poster,
+          Blueprint), pick <strong>9:16</strong>, <strong>1:1</strong>, or <strong>16:9</strong>, and
+          export directly to <strong>SVG</strong> or <strong>PNG</strong> with Top 5 Models and inline
+          provider icons.
+        </p>
+      </section>
+
+      <section class="docs-section" id="watcher">
+        <h2>Activity Watcher</h2>
+        <p>
+          <code class="inline font-mono">devday watch</code> records only the active application binary
+          name (e.g. <code class="inline font-mono">code</code>, <code class="inline font-mono">firefox</code>)
+          and duration into a local SQLite database using heartbeat merging and AFK detection.
+        </p>
+        <ul>
+          <li><strong>Windows:</strong> Native Win32 API (<code class="inline font-mono">GetForegroundWindow</code> + <code class="inline font-mono">GetLastInputInfo</code>).</li>
+          <li><strong>Linux:</strong> Hyprland / Sway IPC, X11 (<code class="inline font-mono">xdotool</code>), GNOME idle monitor, plus optional local ActivityWatch import.</li>
+          <li><strong>macOS:</strong> <code class="inline font-mono">osascript</code> frontmost process + <code class="inline font-mono">ioreg</code> HID idle time.</li>
+        </ul>
+      </section>
+
+      <section class="docs-section" id="mcp">
+        <h2>MCP Server &amp; Obsidian Reflection</h2>
+        <p>Add devday as a local stdio MCP server in your AI client:</p>
+        <div class="code-block font-mono">
+          <button type="button" class="copy-mini" data-copy='{"mcpServers":{"devday":{"command":"devday","args":["mcp"]}}}'>Copy</button>
+          <pre>{
+  "mcpServers": {
+    "devday": {
+      "command": "devday",
+      "args": ["mcp"]
+    }
+  }
+}</pre>
+        </div>
+      </section>
+
+      <section class="docs-section" id="privacy">
+        <h2>Privacy &amp; Zero-PII Model</h2>
+        <ul>
+          <li><strong>Never stored or exported:</strong> prompts, code snippets, file paths, window titles, URLs, git remotes, or API keys.</li>
+          <li><strong>Local-only fields:</strong> project folder basenames (<code class="inline font-mono">local_project</code>) appear only in your local CLI/dashboard and are stripped from <code class="inline font-mono">PublicPayload</code>.</li>
+          <li><strong>Zero telemetry:</strong> devday makes zero network calls unless you explicitly run <code class="inline font-mono">devday sync</code> and confirm.</li>
+        </ul>
+      </section>
+
+      <section class="docs-section" id="config">
+        <h2>Configuration &amp; Custom Pricing</h2>
+        <p>
+          Optional config lives at <code class="inline font-mono">~/.config/devday/config.toml</code>
+          (Linux/macOS) or <code class="inline font-mono">%APPDATA%\devday\config.toml</code> (Windows).
+          Override model pricing in <code class="inline font-mono">pricing.toml</code> in the same directory.
+        </p>
+        <div class="code-block font-mono">
+          <pre>timezone = "Asia/Jakarta"
+cost_mode = "auto" # auto | calculate | display
+
+[obsidian]
+daily_notes_dir = "/path/to/vault/Daily"</pre>
+        </div>
+      </section>
+    </article>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <a href="../" class="brand" style="font-size:20px">devday<em>.</em></a>
+      <span>
+        Licensed under
+        <a href="https://github.com/rizqinrr/devday/blob/main/LICENSE" target="_blank" rel="noreferrer">
+          PolyForm Noncommercial 1.0.0
+        </a>
+      </span>
+      <a href="https://github.com/rizqinrr/devday" target="_blank" rel="noreferrer">
+        github.com/rizqinrr/devday →
+      </a>
+    </div>
+  </footer>
+
+  <script>
+    document.querySelectorAll('.os-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const os = tab.getAttribute('data-os');
+        document.querySelectorAll('.os-tab').forEach((t) => t.classList.remove('active'));
+        document.querySelectorAll('.os-panel').forEach((p) => p.classList.remove('active'));
+        tab.classList.add('active');
+        const panel = document.querySelector(`.os-panel[data-panel="${os}"]`);
+        if (panel) panel.classList.add('active');
+      });
+    });
+
+    document.querySelectorAll('.copy-mini').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const text = btn.getAttribute('data-copy') || '';
+        try {
+          await navigator.clipboard.writeText(text);
+          btn.textContent = 'Copied!';
+          setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
+        } catch {
+          btn.textContent = 'Copy';
+        }
+      });
+    });
+  </script>
+</body>
+</html>
