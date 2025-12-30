@@ -7,14 +7,12 @@ import { WrappedView } from './views/WrappedView';
 
 type ViewTab = 'today' | 'month' | 'year' | 'all' | 'wrapped';
 
-function DevdayLogo() {
+function DevdayWordmark() {
   return (
-    <span className="inline-flex items-center gap-2">
-      <svg width="24" height="20" viewBox="0 0 24 20" fill="none" aria-hidden="true">
-        <path d="M8.5 2L3.5 18H7.2L12.2 2H8.5Z" fill="var(--accent)" />
-        <path d="M16.5 2L11.5 18H15.2L20.2 2H16.5Z" fill="var(--accent)" opacity="0.72" />
-      </svg>
-      <span className="text-[18px] font-bold tracking-[-0.03em] text-[var(--ink)]">devday</span>
+    <span
+      className="select-none font-serif text-[24px] leading-none font-bold italic tracking-[-0.03em] text-[var(--ink)]"
+    >
+      devday<span className="text-[var(--accent)] not-italic">.</span>
     </span>
   );
 }
@@ -102,7 +100,7 @@ export function App() {
       <header className="sticky top-0 z-20 border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur">
         <div className="mx-auto flex max-w-[1220px] flex-wrap items-center justify-between gap-3 px-5 py-3">
           <div className="flex flex-wrap items-center gap-3">
-            <DevdayLogo />
+            <DevdayWordmark />
             <span className="hidden h-4 w-px bg-[var(--border)] sm:inline-block" />
             <span className="font-mono text-[12px] text-[var(--muted)]">
               {payload.all.timezone} · {payload.all.sessions.toLocaleString()} sessions ·{' '}
@@ -111,29 +109,6 @@ export function App() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <nav
-              aria-label="Dashboard views"
-              className="inline-flex items-center rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] p-1"
-            >
-              {tabs.map((t) => {
-                const active = view === t.id;
-                return (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => setView(t.id)}
-                    className={`cursor-pointer rounded-lg px-3 py-1 text-[12px] font-medium transition-all ${
-                      active
-                        ? 'bg-[var(--surface)] text-[var(--accent)] shadow-[0_1px_2px_rgba(15,23,42,0.08)]'
-                        : 'text-[var(--muted)] hover:text-[var(--ink)]'
-                    }`}
-                  >
-                    {t.label}
-                  </button>
-                );
-              })}
-            </nav>
-
             {view === 'month' && monthKeys.length > 0 && (
               <label className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 font-mono text-[12px] text-[var(--ink)]">
                 <Calendar className="h-3.5 w-3.5 text-[var(--muted)]" />
@@ -169,6 +144,29 @@ export function App() {
                 </select>
               </label>
             )}
+
+            <nav
+              aria-label="Dashboard views"
+              className="inline-flex items-center rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] p-1"
+            >
+              {tabs.map((t) => {
+                const active = view === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setView(t.id)}
+                    className={`cursor-pointer rounded-lg px-3 py-1 text-[12px] font-medium transition-all ${
+                      active
+                        ? 'bg-[var(--surface)] text-[var(--accent)] shadow-[0_1px_2px_rgba(15,23,42,0.08)]'
+                        : 'text-[var(--muted)] hover:text-[var(--ink)]'
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                );
+              })}
+            </nav>
 
             <button
               type="button"
