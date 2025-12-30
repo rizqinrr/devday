@@ -40,7 +40,7 @@ export function AnalyticsView({
     if (view === 'all') {
       return {
         title: 'Monthly Usage (All Time)',
-        defaultMode: 'bar',
+        defaultMode: 'line',
         points: payload.all_monthly.map((m) => ({
           label: m.month,
           total: m.tokens,
@@ -64,13 +64,13 @@ export function AnalyticsView({
             (buckets[idx].byHarness[h.harness] ?? 0) + tokenTotal(h.tokens);
         }
       }
-      return { title: `Monthly Usage (${selectedYear})`, defaultMode: 'bar', points: buckets };
+      return { title: `Monthly Usage (${selectedYear})`, defaultMode: 'line', points: buckets };
     }
 
     if (view === 'month') {
       return {
         title: `Daily Usage (${selectedMonth})`,
-        defaultMode: 'bar',
+        defaultMode: 'line',
         points: report.daily.map((d) => {
           const byHarness: Record<string, number> = {};
           for (const h of d.by_harness) {
