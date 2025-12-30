@@ -31,7 +31,7 @@ export function HourlyChart({ hourly }: { hourly: number[] }) {
     <Card>
       <CardHeader
         title="24-Hour Activity"
-        icon={<Clock className="h-4 w-4" />}
+        icon={<Clock className="h-4 w-4 text-[#059669]" />}
         right={
           <Badge>
             {peakHour >= 0 ? `peak ${String(peakHour).padStart(2, '0')}:00` : 'no activity'}
@@ -43,8 +43,8 @@ export function HourlyChart({ hourly }: { hourly: number[] }) {
           <AreaChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
             <defs>
               <linearGradient id="hourlyAreaFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--accent)" stopOpacity={0.28} />
-                <stop offset="100%" stopColor="var(--accent)" stopOpacity={0.02} />
+                <stop offset="0%" stopColor="#059669" stopOpacity={0.28} />
+                <stop offset="100%" stopColor="#059669" stopOpacity={0.02} />
               </linearGradient>
             </defs>
             <CartesianGrid stroke="var(--grid)" vertical={false} />
@@ -78,11 +78,11 @@ export function HourlyChart({ hourly }: { hourly: number[] }) {
             <Area
               type="monotone"
               dataKey="tokens"
-              stroke="var(--accent)"
+              stroke="#059669"
               strokeWidth={2.2}
               fill="url(#hourlyAreaFill)"
-              dot={{ r: 2.5, fill: 'var(--accent)', strokeWidth: 0 }}
-              activeDot={{ r: 4.5, fill: 'var(--accent)' }}
+              dot={{ r: 2.5, fill: '#059669', strokeWidth: 0 }}
+              activeDot={{ r: 4.5, fill: '#059669' }}
               isAnimationActive={false}
             />
           </AreaChart>
