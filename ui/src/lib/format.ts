@@ -7,30 +7,30 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export const HARNESS_COLORS: Record<string, string> = {
-  antigravity: '#1d4ed8',
-  'claude-code': '#2563eb',
-  opencode: '#3b82f6',
-  deepseek: '#60a5fa',
-  codex: '#0284c7',
-  kiro: '#0ea5e9',
-  'gemini-cli': '#38bdf8',
-  copilot: '#6366f1',
-  pi: '#818cf8',
-  cursor: '#93c5fd',
+  antigravity: '#2563eb',
+  'claude-code': '#ea580c',
+  opencode: '#059669',
+  deepseek: '#7c3aed',
+  codex: '#0891b2',
+  kiro: '#db2777',
+  'gemini-cli': '#4f46e5',
+  copilot: '#ca8a04',
+  pi: '#dc2626',
+  cursor: '#0f766e',
 };
 
-const FALLBACK = ['#1d4ed8', '#2563eb', '#3b82f6', '#60a5fa', '#0284c7', '#38bdf8'];
+const FALLBACK = ['#2563eb', '#ea580c', '#059669', '#7c3aed', '#0891b2', '#db2777'];
 
 export function harnessColor(name: string, index = 0): string {
   return HARNESS_COLORS[name] ?? FALLBACK[index % FALLBACK.length];
 }
 
 export const TOKEN_COLORS = {
-  input: '#1d4ed8',
-  output: '#3b82f6',
-  cache_read: '#60a5fa',
-  cache_write: '#93c5fd',
-  reasoning: '#0284c7',
+  input: '#2563eb',
+  output: '#ea580c',
+  cache_read: '#059669',
+  cache_write: '#7c3aed',
+  reasoning: '#db2777',
 };
 
 export function tokenTotal(t: TokenCounts): number {
