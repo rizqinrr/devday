@@ -85,13 +85,20 @@
 
     .brand {
       display: inline-flex;
-      align-items: center;
-      gap: 9px;
+      align-items: baseline;
       text-decoration: none;
       color: var(--ink);
-      font-weight: 800;
-      font-size: 19px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-weight: 700;
+      font-size: 25px;
       letter-spacing: -0.03em;
+      line-height: 1;
+    }
+
+    .brand em {
+      font-style: normal;
+      color: var(--blue);
     }
 
     .nav-links {
@@ -641,13 +648,7 @@
 <body>
   <header>
     <div class="container nav-inner">
-      <a href="#" class="brand">
-        <svg width="26" height="22" viewBox="0 0 24 20" fill="none" aria-hidden="true">
-          <path d="M8.5 2L3.5 18H7.2L12.2 2H8.5Z" fill="#2563eb" />
-          <path d="M16.5 2L11.5 18H15.2L20.2 2H16.5Z" fill="#2563eb" opacity="0.65" />
-        </svg>
-        devday
-      </a>
+      <a href="#" class="brand">devday<em>.</em></a>
 
       <nav class="nav-links" aria-label="Main navigation">
         <a href="#features">Features</a>
@@ -748,38 +749,46 @@
               <div class="chart-head">
                 <span>Harness Usage</span>
                 <div class="chart-legend font-mono">
-                  <span><i class="swatch" style="background:#1d4ed8"></i>antigravity</span>
-                  <span><i class="swatch" style="background:#2563eb"></i>claude-code</span>
-                  <span><i class="swatch" style="background:#3b82f6"></i>opencode</span>
-                  <span><i class="swatch" style="background:#60a5fa"></i>deepseek</span>
-                  <span><i class="swatch" style="background:#0284c7"></i>codex</span>
+                  <span><i class="swatch" style="background:#2563eb"></i>antigravity</span>
+                  <span><i class="swatch" style="background:#ea580c"></i>claude-code</span>
+                  <span><i class="swatch" style="background:#059669"></i>opencode</span>
+                  <span><i class="swatch" style="background:#7c3aed"></i>deepseek</span>
+                  <span><i class="swatch" style="background:#0891b2"></i>codex</span>
                 </div>
               </div>
               <svg viewBox="0 0 680 150" width="100%" height="150" role="img" aria-label="Monthly token usage chart">
-                <defs>
-                  <linearGradient id="lpArea" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stop-color="#2563eb" stop-opacity="0.22" />
-                    <stop offset="100%" stop-color="#2563eb" stop-opacity="0.01" />
-                  </linearGradient>
-                </defs>
                 <line x1="0" y1="30" x2="680" y2="30" stroke="#e2e8f0" />
                 <line x1="0" y1="75" x2="680" y2="75" stroke="#e2e8f0" />
                 <line x1="0" y1="120" x2="680" y2="120" stroke="#e2e8f0" />
                 <path
-                  d="M0 112 C 60 108, 100 96, 150 92 C 210 88, 260 72, 320 76 C 380 80, 440 52, 500 44 C 560 36, 620 22, 680 16 L 680 128 L 0 128 Z"
-                  fill="url(#lpArea)"
-                />
-                <path
                   d="M0 112 C 60 108, 100 96, 150 92 C 210 88, 260 72, 320 76 C 380 80, 440 52, 500 44 C 560 36, 620 22, 680 16"
                   fill="none"
                   stroke="#2563eb"
-                  stroke-width="2.6"
+                  stroke-width="2.5"
                 />
                 <path
-                  d="M0 122 C 80 118, 160 112, 240 104 C 330 96, 420 88, 520 74 C 590 66, 640 56, 680 50"
+                  d="M0 118 C 70 112, 130 104, 210 98 C 300 92, 390 82, 480 68 C 560 56, 620 46, 680 40"
                   fill="none"
-                  stroke="#60a5fa"
+                  stroke="#ea580c"
+                  stroke-width="2.2"
+                />
+                <path
+                  d="M0 124 C 90 120, 180 114, 270 108 C 360 102, 450 94, 540 84 C 600 78, 645 72, 680 68"
+                  fill="none"
+                  stroke="#059669"
+                  stroke-width="2.1"
+                />
+                <path
+                  d="M0 126 C 110 124, 220 120, 330 114 C 430 108, 530 100, 680 90"
+                  fill="none"
+                  stroke="#7c3aed"
                   stroke-width="2"
+                />
+                <path
+                  d="M0 127 C 140 126, 280 124, 420 119 C 520 115, 600 110, 680 106"
+                  fill="none"
+                  stroke="#0891b2"
+                  stroke-width="1.9"
                 />
                 <g fill="#64748b" font-family="ui-monospace,monospace" font-size="11">
                   <text x="4" y="144">Jan</text>
@@ -904,12 +913,11 @@ Read-only developer timeline across AI harnesses.
   <span class="t-blue">export</span>      Export strict Zero-PII JSON snapshot</pre>
 
         <div class="terminal-brand">
-          <div class="terminal-brand-logo">
-            <svg width="38" height="32" viewBox="0 0 24 20" fill="none" aria-hidden="true">
-              <path d="M8.5 2L3.5 18H7.2L12.2 2H8.5Z" fill="#3b82f6" />
-              <path d="M16.5 2L11.5 18H15.2L20.2 2H16.5Z" fill="#60a5fa" />
-            </svg>
-            devday
+          <div
+            class="terminal-brand-logo"
+            style="font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-size: 44px; font-weight: 700;"
+          >
+            devday<span style="font-style: normal; color: #3b82f6;">.</span>
           </div>
           <p>Build. Track. Celebrate.</p>
         </div>
@@ -919,13 +927,7 @@ Read-only developer timeline across AI harnesses.
 
   <footer>
     <div class="container footer-inner">
-      <span class="brand" style="font-size:16px">
-        <svg width="20" height="17" viewBox="0 0 24 20" fill="none" aria-hidden="true">
-          <path d="M8.5 2L3.5 18H7.2L12.2 2H8.5Z" fill="#2563eb" />
-          <path d="M16.5 2L11.5 18H15.2L20.2 2H16.5Z" fill="#2563eb" opacity="0.65" />
-        </svg>
-        devday
-      </span>
+      <span class="brand" style="font-size:20px">devday<em>.</em></span>
       <span>
         Licensed under
         <a href="https://github.com/rizqinrr/devday/blob/main/LICENSE" target="_blank" rel="noreferrer">
