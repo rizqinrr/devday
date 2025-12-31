@@ -136,23 +136,43 @@ fn run() -> Result<(), DevdayError> {
             output,
             data,
             no_open,
+            live,
+            port,
+            interval,
         }) => {
-            let payload = match data {
-                Some(ref data_path) => {
-                    dashboard::load_dashboard_payload(data_path).map_err(DevdayError::Message)?
-                }
-                None => svc.dashboard_payload(h, cli.verbose),
-            };
-            let out_path = output.unwrap_or_else(|| svc.paths.cache_dir.join("dashboard.html"));
-            write_html_file(&out_path, &generate_dashboard_html(&payload)).map_err(|source| {
-                DevdayError::Io {
-                    path: out_path.display().to_string(),
+            if live {
+                let verbose = cli.verbose;
+                let data_path = data.clone();
+                let harness = harness_filter;
+                dashboard::live::serve_live_dashboard(port, interval, no_open, move || {
+                    if let Some(ref p) = data_path {
+                        dashboard::load_dashboard_payload(p)
+                            .unwrap_or_else(|_| svc.dashboard_payload(harness.as_ref(), verbose))
+                    } else {
+                        svc.dashboard_payload(harness.as_ref(), verbose)
+                    }
+                })
+                .map_err(|source| DevdayError::Io {
+                    path: format!("127.0.0.1:{port}"),
                     source,
+                })?;
+            } else {
+                let payload = match data {
+                    Some(ref data_path) => dashboard::load_dashboard_payload(data_path)
+                        .map_err(DevdayError::Message)?,
+                    None => svc.dashboard_payload(h, cli.verbose),
+                };
+                let out_path = output.unwrap_or_else(|| svc.paths.cache_dir.join("dashboard.html"));
+                write_html_file(&out_path, &generate_dashboard_html(&payload)).map_err(
+                    |source| DevdayError::Io {
+                        path: out_path.display().to_string(),
+                        source,
+                    },
+                )?;
+                println!("Wrote {}", out_path.display());
+                if !no_open {
+                    open_in_browser(&out_path);
                 }
-            })?;
-            println!("Wrote {}", out_path.display());
-            if !no_open {
-                open_in_browser(&out_path);
             }
         }
         Some(Commands::Watch {
