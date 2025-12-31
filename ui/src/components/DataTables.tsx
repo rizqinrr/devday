@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Cpu, FolderGit2, Monitor, Trophy, Wrench, X } from 'lucide-react';
-import { fmtDuration, fmtTokens, tokenTotal } from '../lib/format';
+import { fmtDuration, fmtTokens, harnessColor, tokenTotal } from '../lib/format';
 import type { UsageReport } from '../types/devday';
 import { Card } from './ui/primitives';
 
@@ -8,8 +8,10 @@ interface RankedRow {
   name: string;
   value: number;
   displayValue: string;
+  shortValue: string;
   pct: number;
   meta?: string;
+  color?: string;
 }
 
 function RankedCard({
@@ -50,25 +52,35 @@ function RankedCard({
           {top.length === 0 ? (
             <p className="py-4 text-[12px] text-[var(--muted)]">{emptyText}</p>
           ) : (
-            <div className="space-y-2.5">
+            <div className="space-y-3">
               {top.map((r, idx) => (
                 <div
                   key={r.name}
-                  className="grid grid-cols-[minmax(0,1fr)_52px_46px] items-center gap-2 text-[12px]"
-                  title={`${r.name}: ${r.displayValue}${r.meta ? ` (${r.meta})` : ''}`}
+                  className="space-y-1 text-[12px]"
+                  title={`${r.name}: ${r.displayValue}${r.meta ? ` (${r.meta})` : ''} · ${r.pct.toFixed(1)}%`}
                 >
-                  <div className="truncate font-mono text-[11.5px] text-[var(--ink)]">
-                    <span className="mr-1.5 text-[var(--muted)]">{idx + 1}.</span>
-                    {r.name}
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0 truncate font-mono text-[11.5px] text-[var(--ink)]">
+                      <span className="mr-1.5 text-[var(--muted)]">{idx + 1}.</span>
+                      {r.name}
+                    </div>
+                    <div className="flex shrink-0 items-baseline gap-1.5 font-mono tabular-nums">
+                      <span className="text-[12px] font-semibold text-[var(--ink)]">
+                        {r.shortValue}
+                      </span>
+                      <span className="text-[10.5px] text-[var(--muted)]">
+                        {r.pct.toFixed(0)}%
+                      </span>
+                    </div>
                   </div>
                   <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-muted)]">
                     <div
-                      className="h-full rounded-full bg-[var(--accent)]"
-                      style={{ width: `${Math.max(8, (r.pct / maxPct) * 100)}%` }}
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${Math.max(6, (r.pct / maxPct) * 100)}%`,
+                        backgroundColor: r.color ?? 'var(--accent)',
+                      }}
                     />
-                  </div>
-                  <div className="text-right font-mono text-[11px] font-medium tabular-nums text-[var(--muted)]">
-                    {r.pct.toFixed(1)}%
                   </div>
                 </div>
               ))}
@@ -144,14 +156,16 @@ export function DataTables({ report }: { report: UsageReport }) {
     1,
   );
 
-  const harnessRows: RankedRow[] = report.by_harness.map((h) => {
+  const harnessRows: RankedRow[] = report.by_harness.map((h, i) => {
     const v = tokenTotal(h.tokens);
     return {
       name: h.harness,
       value: v,
-      displayValue: fmtTokens(v),
+      displayValue: `${fmtTokens(v)} tokens`,
+      shortValue: fmtTokens(v),
       pct: (v / harnessSum) * 100,
       meta: `${h.sessions} sess`,
+      color: harnessColor(h.harness, i),
     };
   });
 
@@ -160,9 +174,11 @@ export function DataTables({ report }: { report: UsageReport }) {
     return {
       name: m.model,
       value: v,
-      displayValue: fmtTokens(v),
+      displayValue: `${fmtTokens(v)} tokens`,
+      shortValue: fmtTokens(v),
       pct: (v / modelSum) * 100,
       meta: `${m.events.toLocaleString()} events`,
+      color: '#7c3aed',
     };
   });
 
@@ -170,7 +186,9 @@ export function DataTables({ report }: { report: UsageReport }) {
     name: t.tool,
     value: t.calls,
     displayValue: `${t.calls.toLocaleString()} calls`,
+    shortValue: t.calls >= 1000 ? `${(t.calls / 1000).toFixed(1)}K` : String(t.calls),
     pct: (t.calls / toolSum) * 100,
+    color: '#ea580c',
   }));
 
   const projectRows: RankedRow[] = report.by_project.map((p) => {
@@ -178,9 +196,11 @@ export function DataTables({ report }: { report: UsageReport }) {
     return {
       name: p.project,
       value: v,
-      displayValue: fmtTokens(v),
+      displayValue: `${fmtTokens(v)} tokens`,
+      shortValue: fmtTokens(v),
       pct: (v / projectSum) * 100,
       meta: `${p.sessions} sess`,
+      color: '#059669',
     };
   });
 
