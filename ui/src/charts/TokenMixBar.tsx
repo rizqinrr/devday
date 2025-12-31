@@ -39,10 +39,13 @@ export function TokenMixBar({ report }: { report: UsageReport }) {
               className="flex flex-col items-center"
               title={`${p.label}: ${fmtTokens(p.value)} (${pct.toFixed(1)}%)`}
             >
-              <span className="mb-1.5 font-mono text-[12px] font-semibold tabular-nums text-[var(--ink)]">
+              <span className="font-mono text-[12.5px] font-bold tabular-nums text-[var(--ink)]">
+                {fmtTokens(p.value)}
+              </span>
+              <span className="mb-1.5 font-mono text-[10.5px] tabular-nums text-[var(--muted)]">
                 {pct.toFixed(1)}%
               </span>
-              <div className="flex h-[116px] w-full max-w-[74px] items-end justify-center">
+              <div className="flex h-[108px] w-full max-w-[74px] items-end justify-center">
                 <div
                   className="w-full rounded-t-lg transition-all"
                   style={{ height: `${barHeight}px`, backgroundColor: p.color }}
@@ -51,9 +54,6 @@ export function TokenMixBar({ report }: { report: UsageReport }) {
               <div className="mt-2 h-px w-full bg-[var(--border)]" />
               <span className="mt-2 text-center text-[11px] font-medium text-[var(--ink)]">
                 {p.label}
-              </span>
-              <span className="font-mono text-[11px] tabular-nums text-[var(--muted)]">
-                {fmtTokens(p.value)}
               </span>
             </div>
           );
