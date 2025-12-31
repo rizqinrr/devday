@@ -167,8 +167,36 @@
       color: var(--muted);
     }
 
+    .install-tabs {
+      margin: 26px auto 0;
+      display: inline-flex;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+    }
+
+    .install-tab {
+      cursor: pointer;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 5px 12px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      transition: all 140ms ease;
+    }
+
+    .install-tab.active {
+      background: #ffffff;
+      color: var(--blue);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
     .cmd-box {
-      margin: 28px auto 0;
+      margin: 12px auto 0;
       display: inline-flex;
       align-items: center;
       gap: 12px;
@@ -678,8 +706,16 @@
         local-first, zero-PII Rust CLI &amp; offline dashboard.
       </p>
 
+      <div>
+        <div class="install-tabs" role="tablist" aria-label="Install method">
+          <button type="button" class="install-tab active" data-cmd="curl -fsSL https://rizqinrr.github.io/devday/install.sh | sh">macOS / Linux</button>
+          <button type="button" class="install-tab" data-cmd="irm https://rizqinrr.github.io/devday/install.ps1 | iex">Windows</button>
+          <button type="button" class="install-tab" data-cmd="npx @rizqinrr/devday dashboard">npm / npx</button>
+        </div>
+      </div>
+
       <div class="cmd-box font-mono">
-        <code><span class="t-muted">&gt;_</span> cargo install --git <span class="accent">https://github.com/rizqinrr/devday</span></code>
+        <code id="install-cmd"><span class="t-muted">&gt;_</span> curl -fsSL <span class="accent">https://rizqinrr.github.io/devday/install.sh</span> | sh</code>
         <button type="button" class="copy-btn" id="copy-install">Copy</button>
       </div>
 
@@ -938,11 +974,25 @@ Read-only developer timeline across AI harnesses.
   </footer>
 
   <script>
+    let activeCmd = 'curl -fsSL https://rizqinrr.github.io/devday/install.sh | sh';
+    const cmdEl = document.getElementById('install-cmd');
     const btn = document.getElementById('copy-install');
+
+    document.querySelectorAll('.install-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.install-tab').forEach((t) => t.classList.remove('active'));
+        tab.classList.add('active');
+        activeCmd = tab.getAttribute('data-cmd') || activeCmd;
+        if (cmdEl) {
+          cmdEl.innerHTML = `<span class="t-muted">&gt;_</span> ${activeCmd}`;
+        }
+      });
+    });
+
     if (btn) {
       btn.addEventListener('click', async () => {
         try {
-          await navigator.clipboard.writeText('cargo install --git https://github.com/rizqinrr/devday');
+          await navigator.clipboard.writeText(activeCmd);
           btn.textContent = 'Copied!';
           setTimeout(() => { btn.textContent = 'Copy'; }, 1600);
         } catch {
