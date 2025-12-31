@@ -416,57 +416,73 @@
         </div>
 
         <div class="os-panel active" data-panel="windows">
-          <h3>Option 1 — Install via Cargo (PowerShell)</h3>
+          <h3>Option 1 — PowerShell One-Liner (Recommended, no Rust required)</h3>
           <p>
-            Install <a href="https://rustup.rs" target="_blank" rel="noreferrer">Rust (rustup)</a>
-            with the default MSVC toolchain, then run:
+            Downloads the prebuilt <code class="inline font-mono">devday.exe</code> binary from
+            GitHub Releases and adds it to your User <code class="inline font-mono">PATH</code>:
           </p>
           <div class="code-block font-mono">
-            <button type="button" class="copy-mini" data-copy="cargo install --git https://github.com/rizqinrr/devday">Copy</button>
-            <pre>cargo install --git https://github.com/rizqinrr/devday
-devday --help</pre>
+            <button type="button" class="copy-mini" data-copy="irm https://rizqinrr.github.io/devday/install.ps1 | iex">Copy</button>
+            <pre>irm https://rizqinrr.github.io/devday/install.ps1 | iex</pre>
           </div>
 
-          <h3>Option 2 — Prebuilt Windows Binary (`.zip`)</h3>
-          <p>
-            When tagged releases are published, download
-            <code class="inline font-mono">devday-vX.Y.Z-x86_64-pc-windows-msvc.zip</code> from
-            <a href="https://github.com/rizqinrr/devday/releases" target="_blank" rel="noreferrer">GitHub Releases</a>,
-            extract <code class="inline font-mono">devday.exe</code>, and add its folder to your
-            Windows <code class="inline font-mono">PATH</code>.
-          </p>
+          <h3>Option 2 — npm / npx (Node.js 18+)</h3>
+          <div class="code-block font-mono">
+            <button type="button" class="copy-mini" data-copy="npm i -g @rizqinrr/devday">Copy</button>
+            <pre>npm i -g @rizqinrr/devday
+# or run without installing globally:
+npx @rizqinrr/devday dashboard</pre>
+          </div>
+
+          <h3>Option 3 — Build from Source (Cargo)</h3>
+          <div class="code-block font-mono">
+            <button type="button" class="copy-mini" data-copy="cargo install --git https://github.com/rizqinrr/devday">Copy</button>
+            <pre>cargo install --git https://github.com/rizqinrr/devday</pre>
+          </div>
         </div>
 
         <div class="os-panel" data-panel="linux">
-          <h3>Option 1 — Install via Cargo</h3>
+          <h3>Option 1 — Shell One-Liner (Recommended, no Rust required)</h3>
           <div class="code-block font-mono">
-            <button type="button" class="copy-mini" data-copy="cargo install --git https://github.com/rizqinrr/devday">Copy</button>
-            <pre>cargo install --git https://github.com/rizqinrr/devday
-devday --help</pre>
+            <button type="button" class="copy-mini" data-copy="curl -fsSL https://rizqinrr.github.io/devday/install.sh | sh">Copy</button>
+            <pre>curl -fsSL https://rizqinrr.github.io/devday/install.sh | sh</pre>
           </div>
 
-          <h3>Option 2 — Prebuilt Linux Binary (`.tar.gz`)</h3>
-          <p>
-            Download <code class="inline font-mono">devday-vX.Y.Z-x86_64-unknown-linux-gnu.tar.gz</code>
-            from <a href="https://github.com/rizqinrr/devday/releases" target="_blank" rel="noreferrer">GitHub Releases</a>
-            and move <code class="inline font-mono">devday</code> into <code class="inline font-mono">~/.local/bin</code>.
-          </p>
+          <h3>Option 2 — npm / npx (Node.js 18+)</h3>
+          <div class="code-block font-mono">
+            <button type="button" class="copy-mini" data-copy="npm i -g @rizqinrr/devday">Copy</button>
+            <pre>npm i -g @rizqinrr/devday
+# or:
+npx @rizqinrr/devday dashboard</pre>
+          </div>
+
+          <h3>Option 3 — Build from Source (Cargo)</h3>
+          <div class="code-block font-mono">
+            <button type="button" class="copy-mini" data-copy="cargo install --git https://github.com/rizqinrr/devday">Copy</button>
+            <pre>cargo install --git https://github.com/rizqinrr/devday</pre>
+          </div>
         </div>
 
         <div class="os-panel" data-panel="macos">
-          <h3>Option 1 — Install via Cargo</h3>
+          <h3>Option 1 — Shell One-Liner (Apple Silicon &amp; Intel, no Rust required)</h3>
           <div class="code-block font-mono">
-            <button type="button" class="copy-mini" data-copy="cargo install --git https://github.com/rizqinrr/devday">Copy</button>
-            <pre>cargo install --git https://github.com/rizqinrr/devday
-devday --help</pre>
+            <button type="button" class="copy-mini" data-copy="curl -fsSL https://rizqinrr.github.io/devday/install.sh | sh">Copy</button>
+            <pre>curl -fsSL https://rizqinrr.github.io/devday/install.sh | sh</pre>
           </div>
 
-          <h3>Option 2 — Prebuilt macOS Binary (Apple Silicon / Intel)</h3>
-          <p>
-            Download <code class="inline font-mono">devday-vX.Y.Z-aarch64-apple-darwin.tar.gz</code>
-            (Apple Silicon) or <code class="inline font-mono">x86_64-apple-darwin.tar.gz</code>
-            (Intel) from <a href="https://github.com/rizqinrr/devday/releases" target="_blank" rel="noreferrer">GitHub Releases</a>.
-          </p>
+          <h3>Option 2 — npm / npx (Node.js 18+)</h3>
+          <div class="code-block font-mono">
+            <button type="button" class="copy-mini" data-copy="npm i -g @rizqinrr/devday">Copy</button>
+            <pre>npm i -g @rizqinrr/devday
+# or:
+npx @rizqinrr/devday dashboard</pre>
+          </div>
+
+          <h3>Option 3 — Build from Source (Cargo)</h3>
+          <div class="code-block font-mono">
+            <button type="button" class="copy-mini" data-copy="cargo install --git https://github.com/rizqinrr/devday">Copy</button>
+            <pre>cargo install --git https://github.com/rizqinrr/devday</pre>
+          </div>
         </div>
       </section>
 
