@@ -1,13 +1,18 @@
 # devday
 
+[![CI](https://github.com/rizqinrr/devday/actions/workflows/ci.yml/badge.svg)](https://github.com/rizqinrr/devday/actions/workflows/ci.yml)
+[![Installs](https://img.shields.io/endpoint?url=https://rizqinrr.github.io/devday/stats.json)](https://github.com/rizqinrr/devday/releases)
+[![Stars](https://img.shields.io/github/stars/rizqinrr/devday?color=2563eb)](https://github.com/rizqinrr/devday/stargazers)
+[![Docs](https://img.shields.io/badge/docs-rizqinrr.github.io%2Fdevday-2563eb)](https://rizqinrr.github.io/devday/docs/)
+
 Cross-platform Rust CLI for a read-only developer daily timeline.
 
 `devday` answers four practical questions without manual input:
 
 1. How many tokens and native/estimated credits or USD were spent across AI coding harnesses today, this month, this year, or all time?
 2. Which applications were focused and for how long?
-3. Optional short end-of-day reflections (`23:00` local reminder) via CLI or MCP with draft-and-confirm.
-4. Offline single-file HTML dashboard, `1-Year Wrapped`, and optional Zero-PII public export.
+3. Optional short end-of-day reflections (`00:00` local 24h cycle) via CLI or MCP with draft-and-confirm.
+4. Offline single-file HTML dashboard, `1-Year Wrapped` Studio (8 layouts), and optional Zero-PII public export.
 
 ## Build
 
