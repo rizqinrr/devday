@@ -34,7 +34,9 @@ export function HourlyChart({ hourly }: { hourly: number[] }) {
         icon={<Clock className="h-4 w-4 text-[#059669]" />}
         right={
           <Badge>
-            {peakHour >= 0 ? `peak ${String(peakHour).padStart(2, '0')}:00` : 'no activity'}
+            {peakHour >= 0
+              ? `peak ${String(peakHour).padStart(2, '0')}:00 · ${fmtTokens(peakVal)}`
+              : 'no activity'}
           </Badge>
         }
       />
