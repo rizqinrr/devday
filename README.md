@@ -14,10 +14,28 @@ Cross-platform Rust CLI for a read-only developer daily timeline.
 3. Optional short end-of-day reflections (`00:00` local 24h cycle) via CLI or MCP with draft-and-confirm.
 4. Offline single-file HTML dashboard, `1-Year Wrapped` Studio (8 layouts), and optional Zero-PII public export.
 
-## Build
+## Install
 
+**macOS / Linux:**
 ```bash
-cargo build --release
+curl -fsSL https://rizqinrr.github.io/devday/install.sh | sh
+```
+
+**Windows (PowerShell):**
+```powershell
+irm https://rizqinrr.github.io/devday/install.ps1 | iex
+```
+
+**npm / npx (Node.js 18+):**
+```bash
+npm i -g @rizqinrr/devday
+# or run directly:
+npx @rizqinrr/devday dashboard
+```
+
+**Build from Source (Cargo):**
+```bash
+cargo install --git https://github.com/rizqinrr/devday
 ```
 
 ## Usage
