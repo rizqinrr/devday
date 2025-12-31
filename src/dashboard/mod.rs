@@ -1,6 +1,9 @@
+pub mod live;
+
 use crate::model::{MonthlyPoint, UsageReport, WrappedSummary};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+use std::ffi::OsStr;
 use std::fs;
 use std::path::Path;
 use std::process::{Command, Stdio};
@@ -56,9 +59,17 @@ pub fn write_html_file(path: &Path, html: &str) -> std::io::Result<()> {
 }
 
 pub fn open_in_browser(path: &Path) {
+    open_target_in_browser(path.as_os_str());
+}
+
+pub fn open_url_in_browser(url: &str) {
+    open_target_in_browser(OsStr::new(url));
+}
+
+fn open_target_in_browser(target: &OsStr) {
     #[cfg(target_os = "linux")]
     let _ = Command::new("xdg-open")
-        .arg(path)
+        .arg(target)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -66,7 +77,7 @@ pub fn open_in_browser(path: &Path) {
 
     #[cfg(target_os = "macos")]
     let _ = Command::new("open")
-        .arg(path)
+        .arg(target)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -75,7 +86,7 @@ pub fn open_in_browser(path: &Path) {
     #[cfg(target_os = "windows")]
     let _ = Command::new("cmd")
         .args(["/C", "start", ""])
-        .arg(path)
+        .arg(target)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
