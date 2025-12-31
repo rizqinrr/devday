@@ -79,7 +79,7 @@ pub enum Commands {
     },
     /// Lifetime summary across all discovered logs.
     All,
-    /// Generate a single-file offline HTML dashboard and open it in the browser.
+    /// Generate a single-file offline HTML dashboard (or serve --live realtime mode).
     Dashboard {
         /// Output HTML file path.
         #[arg(long)]
@@ -87,9 +87,18 @@ pub enum Commands {
         /// Load a pre-built DashboardPayload JSON file instead of scanning local logs.
         #[arg(long)]
         data: Option<PathBuf>,
-        /// Do not open the generated file automatically.
+        /// Do not open the dashboard automatically in the browser.
         #[arg(long)]
         no_open: bool,
+        /// Run a local HTTP server with realtime auto-refresh.
+        #[arg(long)]
+        live: bool,
+        /// Port for --live local server (default: 4173).
+        #[arg(long, default_value_t = 4173)]
+        port: u16,
+        /// Seconds between automatic refreshes in --live mode (default: 15).
+        #[arg(long, default_value_t = 15)]
+        interval: u64,
     },
     /// Run the lightweight app activity watcher (RAM buffered, periodic SQLite flush).
     Watch {
