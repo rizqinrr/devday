@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Calendar, Moon, Sun } from 'lucide-react';
-import { loadDashboardPayload } from './lib/data';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Calendar, Moon, RefreshCw, Sun } from 'lucide-react';
+import { getLiveConfig, loadDashboardPayload } from './lib/data';
 import type { DashboardPayload } from './types/devday';
 import { AnalyticsView } from './views/AnalyticsView';
 import { WrappedView } from './views/WrappedView';
@@ -31,6 +31,8 @@ export function App() {
   const [view, setView] = useState<ViewTab>('all');
   const [selectedMonth, setSelectedMonth] = useState('');
   const [selectedYear, setSelectedYear] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
+  const live = useMemo(() => getLiveConfig(), []);
   const [dark, setDark] = useState<boolean>(() => {
     try {
       return window.localStorage.getItem('devday-theme') === 'dark';
@@ -48,19 +50,41 @@ export function App() {
     }
   }, [dark]);
 
-  useEffect(() => {
-    loadDashboardPayload()
+  const refreshData = useCallback((force = false) => {
+    setRefreshing(true);
+    loadDashboardPayload(force)
       .then((data) => {
         setPayload(data);
-        const months = Object.keys(data.by_month_current_year).sort().reverse();
-        const years = Object.keys(data.by_year).sort().reverse();
-        setSelectedMonth(months[0] ?? `${data.current_year}-01`);
-        setSelectedYear(years[0] ?? String(data.current_year));
+        setSelectedMonth((prev) => {
+          if (prev && data.by_month_current_year[prev]) return prev;
+          const months = Object.keys(data.by_month_current_year).sort().reverse();
+          return months[0] ?? `${data.current_year}-01`;
+        });
+        setSelectedYear((prev) => {
+          if (prev && data.by_year[prev]) return prev;
+          const years = Object.keys(data.by_year).sort().reverse();
+          return years[0] ?? String(data.current_year);
+        });
       })
       .catch((err: unknown) => {
         setError(err instanceof Error ? err.message : 'Failed to load data');
-      });
+      })
+      .finally(() => setRefreshing(false));
   }, []);
+
+  useEffect(() => {
+    refreshData(false);
+  }, [refreshData]);
+
+  useEffect(() => {
+    if (!live.enabled) return;
+    const id = window.setInterval(() => {
+      if (!document.hidden) {
+        refreshData(false);
+      }
+    }, live.intervalMs);
+    return () => window.clearInterval(id);
+  }, [live, refreshData]);
 
   const monthKeys = useMemo(
     () => (payload ? Object.keys(payload.by_month_current_year).sort().reverse() : []),
@@ -101,6 +125,18 @@ export function App() {
         <div className="mx-auto flex max-w-[1220px] flex-wrap items-center justify-between gap-3 px-5 py-3">
           <div className="flex flex-wrap items-center gap-3">
             <DevdayWordmark />
+            {live.enabled && (
+              <button
+                type="button"
+                onClick={() => refreshData(true)}
+                title="Live auto-refresh active — click to refresh now"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#bbf7d0] bg-[#f0fdf4] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#15803d] dark:border-[#166534] dark:bg-[#052e16] dark:text-[#4ade80]"
+              >
+                <span className="h-2 w-2 rounded-full bg-[#16a34a]" />
+                Live
+                <RefreshCw className={`h-3 w-3 ${refreshing ? 'animate-spin' : ''}`} />
+              </button>
+            )}
             <span className="hidden h-4 w-px bg-[var(--border)] sm:inline-block" />
             <span className="font-mono text-[12px] text-[var(--muted)]">
               {payload.all.timezone} · {payload.all.sessions.toLocaleString()} sessions ·{' '}
