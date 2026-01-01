@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Calendar, Moon, RefreshCw, Sun } from 'lucide-react';
+import { BookOpen, Calendar, Moon, RefreshCw, Sun } from 'lucide-react';
 import { getLiveConfig, loadDashboardPayload } from './lib/data';
 import type { DashboardPayload } from './types/devday';
 import { AnalyticsView } from './views/AnalyticsView';
@@ -226,6 +226,18 @@ export function App() {
                 <Moon className="h-3.5 w-3.5" />
               </span>
             </button>
+
+            <a
+              href="https://rizqinrr.github.io/devday/docs/"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Open devday documentation"
+              title="Documentation (rizqinrr.github.io/devday/docs)"
+              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 text-[12px] font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+            >
+              <BookOpen className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Docs</span>
+            </a>
 
             <a
               href="https://github.com/rizqinrr/devday"
