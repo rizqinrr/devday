@@ -47,7 +47,7 @@ devday month [YYYY-MM]
 devday year [YYYY]
 devday wrapped [YYYY] [--html [PATH]]
 devday all
-devday dashboard [--output PATH] [--no-open]
+devday dashboard [--live] [--port 4173] [--interval 15] [--output PATH] [--no-open]
 devday watch [--flush-interval SECS] [--idle-secs SECS]
 devday mcp
 devday reflect [--date YYYY-MM-DD]
