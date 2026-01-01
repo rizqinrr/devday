@@ -42,7 +42,11 @@ pub fn load_dashboard_payload(path: &Path) -> Result<DashboardPayload, String> {
 pub fn generate_dashboard_html(payload: &DashboardPayload) -> String {
     let raw = serde_json::to_string(payload).unwrap_or_else(|_| "{}".to_string());
     let safe = escape_json_for_script(&raw);
-    DASHBOARD_TEMPLATE.replace("__DEVDAY_DATA__", &safe)
+    let placeholder =
+        r#"<script id="devday-data" type="application/json">__DEVDAY_DATA__</script>"#;
+    let replacement =
+        format!(r#"<script id="devday-data" type="application/json">{safe}</script>"#);
+    DASHBOARD_TEMPLATE.replacen(placeholder, &replacement, 1)
 }
 
 pub fn generate_wrapped_html(summary: &WrappedSummary) -> String {
@@ -146,5 +150,6 @@ mod tests {
         assert!(!html.contains("src=\"http"));
         assert!(!html.contains("href=\"http"));
         assert!(html.contains("devday"));
+        assert_eq!(html.matches("\"current_year\":2027").count(), 1);
     }
 }
