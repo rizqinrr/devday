@@ -1,6 +1,6 @@
 {
   "name": "@rizqinrr/devday",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Local-first, zero-PII Rust CLI & offline dashboard for tracking AI coding harnesses",
   "license": "PolyForm-Noncommercial-1.0.0",
   "repository": {
