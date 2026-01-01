@@ -4,6 +4,11 @@
 [![Installs](https://img.shields.io/endpoint?url=https://rizqinrr.github.io/devday/stats.json)](https://github.com/rizqinrr/devday/releases)
 [![Stars](https://img.shields.io/github/stars/rizqinrr/devday?color=2563eb)](https://github.com/rizqinrr/devday/stargazers)
 [![Docs](https://img.shields.io/badge/docs-rizqinrr.github.io%2Fdevday-2563eb)](https://rizqinrr.github.io/devday/docs/)
+[![Security](https://img.shields.io/badge/privacy-zero--PII-059669)](./SECURITY.md)
+
+<p align="center">
+  <img src="./landing/og-preview.png" alt="devday dashboard and 2026 Wrapped preview" width="840" />
+</p>
 
 Cross-platform Rust CLI for a read-only developer daily timeline.
 
