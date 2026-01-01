@@ -573,8 +573,8 @@ devday wrapped 2026</pre>
               <td>Terminal breakdown. Automatically groups ranges &gt; 31 days by month (use <code class="inline font-mono">--daily</code> to override).</td>
             </tr>
             <tr>
-              <td><code class="inline font-mono">devday dashboard</code></td>
-              <td>Generates a self-contained offline HTML dashboard + Wrapped Studio and opens your browser.</td>
+              <td><code class="inline font-mono">devday dashboard [--live]</code></td>
+              <td>Generates a self-contained offline HTML dashboard, or starts a realtime local server with <code class="inline font-mono">--live</code> (<code class="inline font-mono">--port</code>, <code class="inline font-mono">--interval</code>).</td>
             </tr>
             <tr>
               <td><code class="inline font-mono">devday wrapped &lt;year&gt;</code></td>
@@ -610,6 +610,13 @@ devday wrapped 2026</pre>
           Run <code class="inline font-mono">devday dashboard</code> to open the offline web UI with
           <strong>Today</strong>, <strong>Month</strong>, <strong>Year</strong>, <strong>All</strong>,
           and <strong>Wrapped</strong> views, plus Light/Dark mode.
+        </p>
+        <p>
+          Want realtime auto-refresh while coding on a second monitor? Run
+          <code class="inline font-mono">devday dashboard --live</code> (defaults to
+          <code class="inline font-mono">http://127.0.0.1:4173</code>, refreshes every 15s, or
+          customize with <code class="inline font-mono">--port</code> and
+          <code class="inline font-mono">--interval</code>).
         </p>
         <div class="callout">
           <strong>Understanding Cost / Credits:</strong> devday never mixes billing units.
