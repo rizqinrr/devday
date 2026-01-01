@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Cpu, FolderGit2, Monitor, Trophy, Wrench, X } from 'lucide-react';
 import { fmtDuration, fmtTokens, harnessColor, tokenTotal } from '../lib/format';
+import { detectProvider } from '../lib/providerIcons';
 import type { UsageReport } from '../types/devday';
 import { Card } from './ui/primitives';
 
@@ -19,14 +20,16 @@ function RankedCard({
   icon,
   rows,
   emptyText,
+  showAll = false,
 }: {
   title: string;
   icon: ReactNode;
   rows: RankedRow[];
   emptyText: string;
+  showAll?: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const top = rows.slice(0, 5);
+  const visible = showAll ? rows : rows.slice(0, 5);
   const maxPct = Math.max(...rows.map((r) => r.pct), 1);
 
   return (
@@ -38,7 +41,7 @@ function RankedCard({
               <span className="text-[var(--accent)]">{icon}</span>
               <h3 className="text-[13px] font-semibold text-[var(--ink)]">{title}</h3>
             </div>
-            {rows.length > 5 && (
+            {!showAll && rows.length > 5 && (
               <button
                 type="button"
                 onClick={() => setOpen(true)}
@@ -47,13 +50,16 @@ function RankedCard({
                 View all →
               </button>
             )}
+            {showAll && rows.length > 0 && (
+              <span className="font-mono text-[11px] text-[var(--muted)]">{rows.length}</span>
+            )}
           </div>
 
-          {top.length === 0 ? (
+          {visible.length === 0 ? (
             <p className="py-4 text-[12px] text-[var(--muted)]">{emptyText}</p>
           ) : (
             <div className="space-y-3">
-              {top.map((r, idx) => (
+              {visible.map((r, idx) => (
                 <div
                   key={r.name}
                   className="space-y-1 text-[12px]"
@@ -206,18 +212,78 @@ export function DataTables({ report }: { report: UsageReport }) {
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-4">
+      <Card className="p-4">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
+            <Cpu className="h-3.5 w-3.5 text-[#7c3aed]" />
+            <h3 className="text-[13px] font-semibold text-[var(--ink)]">All Models</h3>
+          </div>
+          {modelRows.length > 0 && (
+            <span className="font-mono text-[11px] text-[var(--muted)]">
+              {modelRows.length} models
+            </span>
+          )}
+        </div>
+        {modelRows.length === 0 ? (
+          <p className="py-3 text-[12px] text-[var(--muted)]">No model data.</p>
+        ) : (
+          <div className="grid grid-cols-1 gap-x-6 gap-y-3 md:grid-cols-2 lg:grid-cols-3">
+            {modelRows.map((r, idx) => {
+              const provider = detectProvider(r.name);
+              const maxModelPct = Math.max(...modelRows.map((m) => m.pct), 1);
+              return (
+                <div
+                  key={r.name}
+                  className="space-y-1 text-[12px]"
+                  title={`${r.name}: ${r.displayValue}${r.meta ? ` (${r.meta})` : ''} · ${r.pct.toFixed(1)}%`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-1.5 font-mono text-[11.5px] text-[var(--ink)]">
+                      <span className="w-4 shrink-0 text-[10.5px] text-[var(--muted)]">
+                        {idx + 1}.
+                      </span>
+                      <svg
+                        width={13}
+                        height={13}
+                        viewBox="0 0 24 24"
+                        className="shrink-0"
+                        style={{ color: provider.color }}
+                        aria-label={provider.label}
+                        dangerouslySetInnerHTML={{ __html: provider.svgInner }}
+                      />
+                      <span className="truncate">{r.name}</span>
+                    </div>
+                    <div className="flex shrink-0 items-baseline gap-1.5 font-mono tabular-nums">
+                      <span className="text-[12px] font-semibold text-[var(--ink)]">
+                        {r.shortValue}
+                      </span>
+                      <span className="text-[10.5px] text-[var(--muted)]">
+                        {r.pct.toFixed(1)}%
+                      </span>
+                    </div>
+                  </div>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-muted)]">
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${Math.max(4, (r.pct / maxModelPct) * 100)}%`,
+                        backgroundColor: provider.color,
+                      }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </Card>
+
+      <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
         <RankedCard
           title="Top Harnesses"
           icon={<Trophy className="h-3.5 w-3.5" />}
           rows={harnessRows}
           emptyText="No harness data."
-        />
-        <RankedCard
-          title="Top Models"
-          icon={<Cpu className="h-3.5 w-3.5" />}
-          rows={modelRows}
-          emptyText="No model data."
         />
         <RankedCard
           title="Top Tools"
