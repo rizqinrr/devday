@@ -26,13 +26,6 @@ curl -fsSL https://rizqinrr.github.io/devday/install.sh | sh
 irm https://rizqinrr.github.io/devday/install.ps1 | iex
 ```
 
-**npm / npx (Node.js 18+):**
-```bash
-npm i -g @rizqinrr/devday
-# or run directly:
-npx @rizqinrr/devday dashboard
-```
-
 **Build from Source (Cargo):**
 ```bash
 cargo install --git https://github.com/rizqinrr/devday
