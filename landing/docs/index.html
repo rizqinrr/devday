@@ -466,11 +466,14 @@
         <h2>Quick Start</h2>
         <p>No setup or API keys are required. devday auto-discovers your local harness logs read-only:</p>
         <div class="code-block font-mono">
-          <button type="button" class="copy-mini" data-copy="devday&#10;devday dashboard&#10;devday wrapped 2026">Copy</button>
+          <button type="button" class="copy-mini" data-copy="devday&#10;devday dashboard --live&#10;devday dashboard&#10;devday wrapped 2026">Copy</button>
           <pre># Compact summary in your terminal
 devday
 
-# Open the offline HTML dashboard + Wrapped Studio
+# Realtime auto-refreshing dashboard (http://127.0.0.1:4173)
+devday dashboard --live
+
+# Offline single-file HTML dashboard + Wrapped Studio
 devday dashboard
 
 # View yearly summary in terminal
