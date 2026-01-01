@@ -51,6 +51,21 @@ jobs:
             devday-*.tar.gz
             devday-*.zip
 
+  checksums:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download release archives and publish SHA256SUMS
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          mkdir -p release-assets
+          gh release download "$TAG" --repo "$REPO" --dir release-assets --pattern "devday-*"
+          (cd release-assets && sha256sum devday-* > SHA256SUMS)
+          gh release upload "$TAG" release-assets/SHA256SUMS --repo "$REPO" --clobber
+
   publish-npm:
     needs: build
     runs-on: ubuntu-latest
