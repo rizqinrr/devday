@@ -48,15 +48,18 @@ function download(url, dest, redirects = 5) {
   });
 }
 
-async function main() {
+async function ensureBinary() {
   const { target, ext, bin } = resolveTarget();
+  const outDir = path.join(os.homedir(), ".devday", "bin", pkg.version);
+  const binPath = path.join(outDir, bin);
+  if (fs.existsSync(binPath)) return binPath;
+
   const archive = `devday-${target}.${ext}`;
   const tag = `v${pkg.version}`;
   const url = `https://github.com/${REPO}/releases/download/${tag}/${archive}`;
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "devday-npm-"));
   const archivePath = path.join(tmpDir, archive);
-  const outDir = path.join(__dirname, "..", "bin", "native");
 
   try {
     await download(url, archivePath);
@@ -74,17 +77,22 @@ async function main() {
       );
     } else {
       execFileSync("tar", ["-xzf", archivePath, "-C", outDir], { stdio: "inherit" });
-      fs.chmodSync(path.join(outDir, bin), 0o755);
+      fs.chmodSync(binPath, 0o755);
     }
+    return binPath;
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 }
 
-main().catch((err) => {
-  console.error(`[devday] Failed to download prebuilt binary: ${err.message}`);
-  console.error(
-    "You can also install directly via https://rizqinrr.github.io/devday/docs/#installation"
-  );
-  process.exit(1);
-});
+module.exports = { ensureBinary };
+
+if (require.main === module) {
+  ensureBinary().catch((err) => {
+    console.error(`[devday] Failed to download prebuilt binary: ${err.message}`);
+    console.error(
+      "You can also install directly via https://rizqinrr.github.io/devday/docs/#installation"
+    );
+    process.exit(1);
+  });
+}
