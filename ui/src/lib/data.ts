@@ -27,7 +27,7 @@ export async function loadDashboardPayload(force = false): Promise<DashboardPayl
   const el = document.getElementById('devday-data');
   const raw = el?.textContent?.trim() ?? '';
 
-  if (raw && raw !== '__DEVDAY_DATA__' && raw.startsWith('{')) {
+  if (raw && raw.startsWith('{')) {
     return JSON.parse(raw) as DashboardPayload;
   }
 
