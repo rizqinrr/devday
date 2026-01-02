@@ -395,6 +395,7 @@
     <aside class="docs-nav" aria-label="Documentation sections">
       <p class="docs-nav-title">Documentation</p>
       <a href="#installation">Installation</a>
+      <a href="#uninstall">Uninstall</a>
       <a href="#quickstart">Quick Start</a>
       <a href="#harnesses">Supported Harnesses</a>
       <a href="#commands">CLI Commands</a>
@@ -469,6 +470,37 @@
             <button type="button" class="copy-mini" data-copy="cargo install --git https://github.com/rizqinrr/devday">Copy</button>
             <pre>cargo install --git https://github.com/rizqinrr/devday</pre>
           </div>
+        </div>
+      </section>
+
+      <section class="docs-section" id="uninstall">
+        <h2>Uninstall</h2>
+        <p>Remove the binary (and optionally your local cache/config directories):</p>
+
+        <h3>Linux / macOS</h3>
+        <div class="code-block font-mono">
+          <button type="button" class="copy-mini" data-copy="rm -f ~/.local/bin/devday&#10;rm -rf ~/.cache/devday ~/.config/devday ~/.local/share/devday">Copy</button>
+          <pre># Remove binary
+rm -f ~/.local/bin/devday
+
+# Optional: remove local cache, config, and watcher DB
+rm -rf ~/.cache/devday ~/.config/devday ~/.local/share/devday</pre>
+        </div>
+
+        <h3>Windows (PowerShell)</h3>
+        <div class="code-block font-mono">
+          <button type="button" class="copy-mini" data-copy='Remove-Item -Recurse -Force "$env:LOCALAPPDATA\devday"&#10;Remove-Item -Recurse -Force "$env:APPDATA\devday" -ErrorAction SilentlyContinue'>Copy</button>
+          <pre># Remove binary
+Remove-Item -Recurse -Force "$env:LOCALAPPDATA\devday"
+
+# Optional: remove local config &amp; cache
+Remove-Item -Recurse -Force "$env:APPDATA\devday" -ErrorAction SilentlyContinue</pre>
+        </div>
+
+        <h3>Installed via Cargo</h3>
+        <div class="code-block font-mono">
+          <button type="button" class="copy-mini" data-copy="cargo uninstall devday">Copy</button>
+          <pre>cargo uninstall devday</pre>
         </div>
       </section>
 
