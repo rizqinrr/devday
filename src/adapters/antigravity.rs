@@ -1,10 +1,70 @@
 use crate::adapters::jsonl::for_each_json_line;
-use crate::adapters::{AdapterParseResult, HarnessAdapter, ParseWarning};
+use crate::adapters::{AdapterParseResult, HarnessAdapter, ParseWarning, project_basename};
 use crate::config::AppConfig;
 use crate::model::{CodeChurn, HarnessKind, TokenCounts, UsageEvent};
 use directories::BaseDirs;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
+
+fn extract_tool_paths(val: &serde_json::Value) -> Vec<PathBuf> {
+    let mut paths = Vec::new();
+    let Some(arr) = val.get("tool_calls").and_then(|v| v.as_array()) else {
+        return paths;
+    };
+    for tc in arr {
+        let Some(args) = tc.get("args") else { continue };
+        for key in ["Path", "path", "Cwd", "cwd"] {
+            if let Some(raw) = args.get(key).and_then(|v| v.as_str()) {
+                if raw.contains("/.gemini/")
+                    || raw.contains("\\.gemini\\")
+                    || raw.starts_with("/tmp/")
+                {
+                    continue;
+                }
+                let p = Path::new(raw);
+                if p.is_absolute() {
+                    let dir = if key.eq_ignore_ascii_case("cwd") {
+                        p.to_path_buf()
+                    } else {
+                        p.parent().unwrap_or(p).to_path_buf()
+                    };
+                    paths.push(dir);
+                }
+            }
+        }
+    }
+    paths
+}
+
+fn common_project_name(dirs: &[PathBuf]) -> Option<String> {
+    if dirs.is_empty() {
+        return None;
+    }
+    let mut common: Vec<Component<'_>> = dirs[0].components().collect();
+    for d in &dirs[1..] {
+        let comps: Vec<Component<'_>> = d.components().collect();
+        let shared = common
+            .iter()
+            .zip(comps.iter())
+            .take_while(|(a, b)| a == b)
+            .count();
+        common.truncate(shared);
+        if common.len() <= 1 {
+            break;
+        }
+    }
+    // Avoid picking overly generic roots like `/` or `C:\`
+    let candidate = if common.len() > 2 {
+        let mut pb = PathBuf::new();
+        for c in common {
+            pb.push(c.as_os_str());
+        }
+        pb
+    } else {
+        dirs[0].clone()
+    };
+    project_basename(&candidate.to_string_lossy())
+}
 
 pub struct AntigravityAdapter;
 
@@ -56,6 +116,7 @@ impl HarnessAdapter for AntigravityAdapter {
             .and_then(|p| p.file_name())
             .map(|s| s.to_string_lossy().into_owned());
         let mut last_model: Option<String> = None;
+        let mut tool_dirs: Vec<PathBuf> = Vec::new();
 
         for_each_json_line(
             path,
@@ -64,6 +125,9 @@ impl HarnessAdapter for AntigravityAdapter {
                     && !m.is_empty()
                 {
                     last_model = Some(m.to_string());
+                }
+                if tool_dirs.len() < 32 {
+                    tool_dirs.extend(extract_tool_paths(&val));
                 }
 
                 let usage = val.get("usage");
@@ -165,6 +229,15 @@ impl HarnessAdapter for AntigravityAdapter {
             },
         );
 
+        let session_project = common_project_name(&tool_dirs);
+        if let Some(proj) = session_project {
+            for ev in &mut out.events {
+                if ev.local_project.is_none() {
+                    ev.local_project = Some(proj.clone());
+                }
+            }
+        }
+
         out
     }
 }
@@ -181,5 +254,14 @@ mod tests {
         assert_eq!(res.warnings.len(), 1);
         assert_eq!(res.events[0].model, "gemini-2.5-pro");
         assert_eq!(res.events[0].tokens.total(), 1950);
+    }
+
+    #[test]
+    fn derives_common_project_basename_from_tool_dirs() {
+        let dirs = vec![
+            PathBuf::from("/workspace/devday/src/adapters"),
+            PathBuf::from("/workspace/devday/ui/src"),
+        ];
+        assert_eq!(common_project_name(&dirs).as_deref(), Some("devday"));
     }
 }
